@@ -2,13 +2,13 @@ import { useMemo } from 'react'
 import { PaceInput } from '../components/PaceInput'
 import { BigStat, ResultCard } from '../components/ResultCard'
 import { TimeInput } from '../components/TimeInput'
-import { Card, DataTable, Field, Notice, PageTitle, Segmented, TextInput } from '../components/ui'
+import { Button, Card, DataTable, Field, Notice, PageTitle, Segmented, TextInput } from '../components/ui'
 import { formatDistance, formatLap, formatPace, formatTime } from '../lib/format'
 import { calcInterval, INTERVAL_PRESETS_M, type Rest } from '../lib/interval'
 import { laneLapMeters } from '../lib/track'
 import { kmToUnit, unitLabel, unitToKm } from '../lib/units'
 import { checkPace } from '../lib/validation'
-import { usePageParams } from '../state/router'
+import { navigate, usePageParams } from '../state/router'
 import { useSettings } from '../state/settings'
 import { num, str } from './helpers'
 
@@ -111,11 +111,18 @@ export default function IntervalPage() {
             ]}
           />
         </div>
-        {s.mode === 'pace' ? (
-          <PaceInput label="목표 페이스" value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
-        ) : (
-          <TimeInput short label="1회 목표 시간" value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
-        )}
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-1 basis-60">
+            {s.mode === 'pace' ? (
+              <PaceInput label="목표 페이스" value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
+            ) : (
+              <TimeInput short label="1회 목표 시간" value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
+            )}
+          </div>
+          <Button variant="primary" className="shrink-0" onClick={() => navigate('/vdot')}>
+            🎯 인터벌 페이스 추천받기
+          </Button>
+        </div>
 
         <Field label="반복 횟수" htmlFor="reps">
           <TextInput

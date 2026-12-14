@@ -20,7 +20,7 @@ export default function LanePage() {
   const basePace = r ? r.lane1LapSec / 0.4 : null
 
   const copy = r
-    ? `${lane}레인 한 바퀴 ${formatDistance(r.lapMeters, 2)}m · 같은 페이스 랩 ${formatLap(r.lapSec, 1)} (1레인 ${formatLap(r.lane1LapSec, 1)}) · 1레인 환산 ${formatPace(r.lane1EquivalentPace, unit)}`
+    ? `${lane}레인 한 바퀴 ${formatDistance(r.lapMeters, 2)}m · 같은 페이스 랩 ${formatLap(r.lapSec)} (1레인 ${formatLap(r.lane1LapSec)}) · 1레인 환산 ${formatPace(r.lane1EquivalentPace, unit)}`
     : null
 
   return (
@@ -65,12 +65,12 @@ export default function LanePage() {
         <ResultCard title={`${lane}레인`} copy={copy} favoriteName={`${lane}레인 보정`}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <BigStat label="한 바퀴 실제 거리" value={formatDistance(r.lapMeters, 2)} unit="m" />
-            <BigStat label="같은 페이스 랩 타임" value={formatLap(r.lapSec, 1)} sub={`1레인이면 ${formatLap(r.lane1LapSec, 1)}`} />
+            <BigStat label="같은 페이스 랩 타임" value={formatLap(r.lapSec)} sub={`1레인이면 ${formatLap(r.lane1LapSec)}`} />
             <BigStat label="1레인 기준 환산 페이스" value={formatPace(r.lane1EquivalentPace, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} sub="이 랩 타임을 400m로 본 페이스" />
           </div>
           {lane > 1 && (
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              1레인 랩 타임({formatLap(r.lane1LapSec, 1)})을 {lane}레인에서 그대로 맞추면 실제로는 {formatPace(r.actualPaceAtLane1LapTime, unit)}로 달리는 셈이에요.
+              1레인 랩 타임({formatLap(r.lane1LapSec)})을 {lane}레인에서 그대로 맞추면 실제로는 {formatPace(r.actualPaceAtLane1LapTime, unit)}로 달리는 셈이에요.
             </p>
           )}
         </ResultCard>
@@ -85,8 +85,8 @@ export default function LanePage() {
             columns={[
               { key: 'l', header: '레인', render: (x) => `${x.lane}레인` },
               { key: 'm', header: '한 바퀴', align: 'right', render: (x) => `${formatDistance(x.lapMeters, 2)}m` },
-              { key: 't', header: '랩 타임', align: 'right', render: (x) => formatLap(x.lapSec, 1) },
-              { key: 'd', header: '+차이', align: 'right', render: (x) => `+${(x.lapSec - x.lane1LapSec).toFixed(1)}초` },
+              { key: 't', header: '랩 타임', align: 'right', render: (x) => formatLap(x.lapSec) },
+              { key: 'd', header: '+차이', align: 'right', render: (x) => `+${Math.round(x.lapSec - x.lane1LapSec)}초` },
             ]}
           />
         </Card>

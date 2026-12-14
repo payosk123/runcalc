@@ -4,13 +4,34 @@ import { addFavorite } from '../state/favorites'
 import { getCurrentHash, parseHash } from '../state/router'
 import { Button, cx } from './ui'
 
-export function BigStat({ label, value, unit, sub }: { label: string; value: string; unit?: string; sub?: string }) {
+export function BigStat({
+  label,
+  value,
+  unit,
+  sub,
+  compact = false,
+}: {
+  label: string
+  value: string
+  unit?: string
+  sub?: string
+  /** 휴대폰에서 3칸을 한 줄에 놓을 때 글자를 조금 줄인다 */
+  compact?: boolean
+}) {
   return (
     <div className="min-w-0">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</div>
-      <div className="flex items-baseline gap-1">
-        <span className="text-4xl font-black tabular-nums leading-tight text-slate-900 sm:text-5xl dark:text-white">{value}</span>
-        {unit && <span className="text-base font-semibold text-slate-500 dark:text-slate-400">{unit}</span>}
+      <div className={compact ? 'flex flex-wrap items-baseline gap-x-0.5' : 'flex items-baseline gap-1'}>
+        <span
+          className={`${compact ? 'text-3xl min-[400px]:text-4xl' : 'text-4xl'} font-black tabular-nums leading-tight text-slate-900 sm:text-5xl dark:text-white`}
+        >
+          {value}
+        </span>
+        {unit && (
+          <span className={`${compact ? 'text-xs min-[400px]:text-base' : 'text-base'} font-semibold text-slate-500 dark:text-slate-400`}>
+            {unit}
+          </span>
+        )}
       </div>
       {sub && <div className="text-sm text-slate-600 dark:text-slate-300">{sub}</div>}
     </div>

@@ -83,7 +83,7 @@ export default function ConditionsPage() {
             {r.addedSec != null ? (
               <BigStat label="예상 완주시간 증가" value={`+${formatTime(r.addedSec)}`} sub={`예상 ${formatTime(num(s.t)! + r.addedSec)}`} />
             ) : (
-              <BigStat label="km당 증가" value={`+${(r.adjustedPace - pace!).toFixed(1)}`} unit="초" />
+              <BigStat label="km당 증가" value={`+${Math.round(r.adjustedPace - pace!)}`} unit="초" />
             )}
           </div>
           <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-300">

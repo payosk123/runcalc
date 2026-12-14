@@ -82,9 +82,9 @@ export default function VdotPage() {
                         ({g.zone === 'R' ? '반복 R' : '인터벌 I'} 페이스)
                       </span>
                     </div>
-                    <div className="text-2xl font-black tabular-nums">1회 {formatLap(g.repSec, 1)}</div>
+                    <div className="text-2xl font-black tabular-nums">1회 {formatLap(g.repSec)}</div>
                     <div className="text-sm text-slate-600 dark:text-slate-300">
-                      페이스 {formatPace(g.pace, unit)} · 휴식 {formatLap(g.restSec, 0)}
+                      페이스 {formatPace(g.pace, unit)} · 휴식 {formatLap(g.restSec)}
                     </div>
                   </div>
                   <Button

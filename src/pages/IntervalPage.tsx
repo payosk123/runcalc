@@ -68,7 +68,7 @@ export default function IntervalPage() {
   const hasLane = lane != null && lane > 1
 
   const copy = r
-    ? `${repMeters}m × ${reps}회 · 1회 ${formatLap(r.repSec, 1)} (${formatPace(r.paceSecPerKm, unit)}) · 400m ${formatLap(r.pass400, 1)} · 총 ${formatTime(r.totalSec)} / ${formatDistance(kmToUnit(r.totalMeters / 1000, unit), 2)}${ul}`
+    ? `${repMeters}m × ${reps}회 · 1회 ${formatLap(r.repSec)} (${formatPace(r.paceSecPerKm, unit)}) · 휴식 ${formatLap(r.restSecEach)} · 400m ${formatLap(r.pass400)} · 총 ${formatTime(r.totalSec)} / ${formatDistance(kmToUnit(r.totalMeters / 1000, unit), 2)}${ul}`
     : null
 
   return (
@@ -196,9 +196,20 @@ export default function IntervalPage() {
       {r && errors.length === 0 && (
         <>
           <ResultCard title={`${repMeters}m × ${reps}회`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
-            <div className="grid grid-cols-2 gap-3">
-              <BigStat label="1회 목표 시간" value={formatLap(r.repSec, 1)} sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor, 1)}` : undefined} />
-              <BigStat label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <BigStat
+                compact
+                label="1회 목표 시간"
+                value={formatLap(r.repSec)}
+                sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor)}` : undefined}
+              />
+              <BigStat compact label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
+              <BigStat
+                compact
+                label="휴식"
+                value={(reps ?? 0) > 1 && r.restSecEach > 0 ? formatLap(r.restSecEach) : '없음'}
+                sub={s.rest === 'jog' && r.restMetersEach > 0 ? `${formatDistance(r.restMetersEach, 0)}m 조깅` : undefined}
+              />
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
               {[
@@ -208,10 +219,10 @@ export default function IntervalPage() {
               ].map(([label, sec]) => (
                 <div key={label as string}>
                   <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
-                  <div className="text-2xl font-black tabular-nums">{formatLap(sec as number, 1)}</div>
+                  <div className="text-2xl font-black tabular-nums">{formatLap(sec as number)}</div>
                   {hasLane && (
                     <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
-                      {lane}레인 {formatLap((sec as number) * r.laneFactor, 1)}
+                      {lane}레인 {formatLap((sec as number) * r.laneFactor)}
                     </div>
                   )}
                 </div>
@@ -228,9 +239,9 @@ export default function IntervalPage() {
                 columns={[
                   { key: 'lap', header: '바퀴', render: (l) => (l.meters % 400 === 0 ? `${l.lap}바퀴` : `${l.lap - 1}바퀴 +${l.meters % 400}m`) },
                   { key: 'm', header: '거리', align: 'right', render: (l) => `${l.meters}m` },
-                  { key: 'sec', header: '1레인', align: 'right', render: (l) => <b>{formatLap(l.sec, 1)}</b> },
+                  { key: 'sec', header: '1레인', align: 'right', render: (l) => <b>{formatLap(l.sec)}</b> },
                   ...(hasLane
-                    ? [{ key: 'lane', header: `${lane}레인`, align: 'right' as const, render: (l: (typeof r.laps)[number]) => formatLap(l.laneSec ?? l.sec, 1) }]
+                    ? [{ key: 'lane', header: `${lane}레인`, align: 'right' as const, render: (l: (typeof r.laps)[number]) => formatLap(l.laneSec ?? l.sec) }]
                     : []),
                 ]}
               />

@@ -88,3 +88,37 @@ export function trainingPaces(vdot: number): TrainingPaces | null {
     R: zonePace(vdot, ZONE_INTENSITY.R),
   }
 }
+
+export interface IntervalSuggestion {
+  /** 1회 거리 (m) */
+  meters: number
+  zone: 'I' | 'R'
+  /** 초/km */
+  pace: number
+  /** 1회 목표 시간 (초) */
+  repSec: number
+  /** 추천 반복 횟수 */
+  reps: number
+  /** 추천 휴식 (초, 10초 단위 반올림) */
+  restSec: number
+}
+
+/**
+ * 400·800·1000m 인터벌 추천 (잭 다니엘스 기준).
+ *  - 400m: R 페이스 (짧은 반복으로 스피드), 휴식은 1회 시간의 약 2배
+ *  - 800·1000m: I 페이스 (VO2max), 휴식은 1회 시간과 비슷하게
+ *  - 반복 횟수는 한 세션 총 4~5km가 되도록
+ */
+export function intervalSuggestions(tp: TrainingPaces | null): IntervalSuggestion[] {
+  if (!tp) return []
+  const plan: { meters: number; zone: 'I' | 'R'; reps: number; restFactor: number }[] = [
+    { meters: 400, zone: 'R', reps: 10, restFactor: 2 },
+    { meters: 800, zone: 'I', reps: 6, restFactor: 1 },
+    { meters: 1000, zone: 'I', reps: 5, restFactor: 1 },
+  ]
+  return plan.map(({ meters, zone, reps, restFactor }) => {
+    const pace = tp[zone]
+    const repSec = (pace * meters) / 1000
+    return { meters, zone, pace, repSec, reps, restSec: Math.round((repSec * restFactor) / 10) * 10 }
+  })
+}

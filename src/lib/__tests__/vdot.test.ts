@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcVdot, percentMax, speedAtVo2, trainingPaces, vo2AtSpeed } from '../vdot'
+import { calcVdot, intervalSuggestions, percentMax, speedAtVo2, trainingPaces, vo2AtSpeed } from '../vdot'
 
 describe('VDOT 공식', () => {
   it('VO2 식과 역함수 왕복', () => {
@@ -47,4 +47,20 @@ describe('훈련 페이스 (다니엘스 표 대비 ±3초/km)', () => {
     expect(p.E[0]).toBeLessThan(p.E[1])
   })
   it('범위 밖 VDOT', () => expect(trainingPaces(NaN)).toBeNull())
+})
+
+describe('인터벌 추천 (400·800·1000m)', () => {
+  it('10K 40:00 → 400m는 R, 800·1000m는 I 페이스', () => {
+    const tp = trainingPaces(calcVdot(10, 40 * 60))!
+    const [r400, r800, r1000] = intervalSuggestions(tp)
+    expect(r400).toMatchObject({ meters: 400, zone: 'R', reps: 10 })
+    expect(r400.repSec).toBeCloseTo(tp.R * 0.4, 6)
+    expect(r800.repSec).toBeCloseTo(tp.I * 0.8, 6)
+    expect(r1000.repSec).toBeCloseTo(tp.I, 6)
+    // 10K 40분(4:00/km)보다 빠른 페이스
+    expect(r1000.pace).toBeLessThan(240)
+    expect(r400.pace).toBeLessThan(r1000.pace)
+    expect(r400.restSec % 10).toBe(0)
+  })
+  it('범위 밖이면 빈 목록', () => expect(intervalSuggestions(null)).toEqual([]))
 })

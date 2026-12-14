@@ -3,8 +3,8 @@ import { BigStat, ResultCard } from '../components/ResultCard'
 import { TimeInput } from '../components/TimeInput'
 import { Button, Card, Notice, PageTitle } from '../components/ui'
 import { decodeDistance, distanceToKm, encodeDistance } from '../lib/distance'
-import { formatPace } from '../lib/format'
-import { calcVdot, trainingPaces, ZONE_INFO, type ZoneKey } from '../lib/vdot'
+import { formatLap, formatPace } from '../lib/format'
+import { calcVdot, intervalSuggestions, trainingPaces, ZONE_INFO, type ZoneKey } from '../lib/vdot'
 import { navigate, usePageParams } from '../state/router'
 import { useSettings } from '../state/settings'
 import { useProfileDefaults } from '../state/profile'
@@ -23,6 +23,7 @@ export default function VdotPage() {
   const vdot = km && t ? calcVdot(km, t) : NaN
   const tp = trainingPaces(vdot)
   const outOfRange = km && t && !tp
+  const sugg = intervalSuggestions(tp)
 
   const paceText = (z: ZoneKey) =>
     !tp ? '' : z === 'E' ? `${formatPace(tp.E[0], unit, false)}~${formatPace(tp.E[1], unit)}` : formatPace(tp[z], unit)
@@ -61,6 +62,54 @@ export default function VdotPage() {
             ))}
           </ul>
         </ResultCard>
+      )}
+      {sugg.length > 0 && (
+        <Card className="space-y-3">
+          <div>
+            <h2 className="text-lg font-bold">🔁 추천 인터벌</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              이 기록이면 이 정도 페이스로 인터벌을 하면 좋아요. 버튼을 누르면 인터벌 계산기에 그대로 채워져요.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {sugg.map((g) => (
+              <li key={g.meters} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold">
+                      {g.meters}m × {g.reps}회{' '}
+                      <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
+                        ({g.zone === 'R' ? '반복 R' : '인터벌 I'} 페이스)
+                      </span>
+                    </div>
+                    <div className="text-2xl font-black tabular-nums">1회 {formatLap(g.repSec, 1)}</div>
+                    <div className="text-sm text-slate-600 dark:text-slate-300">
+                      페이스 {formatPace(g.pace, unit)} · 휴식 {formatLap(g.restSec, 0)}
+                    </div>
+                  </div>
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      navigate('/interval', {
+                        rm: String(g.meters),
+                        mode: 'pace',
+                        p: str(g.pace),
+                        n: String(g.reps),
+                        rest: 'time',
+                        rs: String(g.restSec),
+                      })
+                    }
+                  >
+                    인터벌 계산기 →
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            400m는 스피드·주법용 R 페이스(휴식은 1회 시간의 약 2배), 800·1000m는 심폐 강화용 I 페이스(휴식은 1회 시간과 비슷하게)예요. 한 번에 총 4~5km를 기준으로 잡았어요.
+          </p>
+        </Card>
       )}
       <Notice kind="info">잭 다니엘스 공식 기반 추정치예요. VDOT 40·50·60에서 공개된 표와 ±3초/km 이내로 맞췄어요.</Notice>
     </div>

@@ -40,10 +40,13 @@ export default function PacePage() {
     result ? checkPace(result.pace) : {},
   )
 
-  const isLong = km != null && km > 20
-  const step = isLong && s.sv === '5' ? 5 : 1
-  const splits = result && km ? evenSplits(kmToUnit(km, unit), paceToUnit(result.pace, unit), step) : []
   const ul = unitLabel(unit)
+  // 스플릿 간격: 1 / 5 / 10 (거리보다 짧은 간격만 고를 수 있음)
+  const distInUnit = km != null ? kmToUnit(km, unit) : 0
+  const stepOptions = [1, 5, 10].filter((n) => n === 1 || distInUnit > n)
+  const wanted = Number(s.sv)
+  const step = stepOptions.includes(wanted) ? wanted : 1
+  const splits = result && km ? evenSplits(distInUnit, paceToUnit(result.pace, unit), step) : []
   const distLabel = km != null ? `${formatDistance(kmToUnit(km, unit))} ${ul}` : ''
 
   const copy = result
@@ -104,16 +107,13 @@ export default function PacePage() {
           <Card className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold">스플릿 (누적 시간)</h2>
-              {isLong && (
+              {stepOptions.length > 1 && (
                 <Segmented
                   ariaLabel="스플릿 간격"
                   size="sm"
-                  value={s.sv === '5' ? '5' : '1'}
+                  value={String(step)}
                   onChange={(v) => set({ sv: v })}
-                  options={[
-                    { value: '1', label: `1${ul}` },
-                    { value: '5', label: `5${ul}` },
-                  ]}
+                  options={stepOptions.map((n) => ({ value: String(n), label: `${n}${ul}` }))}
                 />
               )}
             </div>

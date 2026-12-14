@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f97316" />
+    <meta name="description" content="러너를 위한 페이스·인터벌·빌드업·기록 예측 계산기" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>RunCalc 러닝 계산기</title>
+    <meta name="claude:search" content="러너용 계산기 모음 웹앱. 페이스·완주시간, 인터벌 트랙 통과 시간, 빌드업 계획, 기록 예측(Riegel), VDOT 훈련 페이스, 심박 존, 케이던스, 레인 보정, 기온·고도 보정, 대회 페이스 밴드를 계산한다. 주황색 상단 바와 하단 탭이 있는 모바일 우선 화면에 큰 숫자 결과 카드를 보여준다. Running pace calculator." />
+    <script>
+      // 첫 화면 깜빡임 방지: 저장된 화면 모드를 먼저 적용
+      try {
+        var t = (JSON.parse(localStorage.getItem('runcalc.settings.v1') || '{}') || {}).theme || 'system'
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

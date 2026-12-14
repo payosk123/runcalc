@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { calcVdot, percentMax, speedAtVo2, trainingPaces, vo2AtSpeed } from '../vdot'
+
+describe('VDOT 공식', () => {
+  it('VO2 식과 역함수 왕복', () => {
+    for (const v of [150, 200, 268, 350]) expect(speedAtVo2(vo2AtSpeed(v))).toBeCloseTo(v, 9)
+  })
+  it('%max는 짧을수록 큼', () => {
+    expect(percentMax(10)).toBeGreaterThan(percentMax(60))
+  })
+  // 잭 다니엘스 VDOT 표의 대회 기록 등가값
+  const known: [string, number, number, number][] = [
+    ['5K 24:08 → 40', 5, 24 * 60 + 8, 40],
+    ['5K 19:57 → 50', 5, 19 * 60 + 57, 50],
+    ['10K 41:21 → 50', 10, 41 * 60 + 21, 50],
+    ['마라톤 3:10:49 → 50', 42.195, 3 * 3600 + 10 * 60 + 49, 50],
+    ['5K 17:03 → 60', 5, 17 * 60 + 3, 60],
+    ['10K 35:22 → 60', 10, 35 * 60 + 22, 60],
+    ['마라톤 2:43:25 → 60', 42.195, 2 * 3600 + 43 * 60 + 25, 60],
+  ]
+  for (const [name, d, t, expected] of known) {
+    it(name, () => expect(Math.abs(calcVdot(d, t) - expected)).toBeLessThan(0.3))
+  }
+  it('잘못된 입력', () => expect(calcVdot(0, 100)).toBeNaN())
+})
+
+describe('훈련 페이스 (다니엘스 표 대비 ±3초/km)', () => {
+  // 초/km: [E 빠른쪽, E 느린쪽, M, T, I, R]
+  const table: Record<number, number[]> = {
+    40: [355, 398, 326, 305.5, 281, 264],
+    50: [296, 334, 271, 255, 234, 217],
+    60: [254, 288, 232, 219.5, 202, 187],
+  }
+  for (const [vdot, ref] of Object.entries(table)) {
+    it(`VDOT ${vdot}`, () => {
+      const p = trainingPaces(Number(vdot))!
+      const got = [p.E[0], p.E[1], p.M, p.T, p.I, p.R]
+      got.forEach((g, i) => expect(Math.abs(g - ref[i])).toBeLessThanOrEqual(3))
+    })
+  }
+  it('강도 순서: R < I < T < M < E', () => {
+    const p = trainingPaces(45)!
+    expect(p.R).toBeLessThan(p.I)
+    expect(p.I).toBeLessThan(p.T)
+    expect(p.T).toBeLessThan(p.M)
+    expect(p.M).toBeLessThan(p.E[0])
+    expect(p.E[0]).toBeLessThan(p.E[1])
+  })
+  it('범위 밖 VDOT', () => expect(trainingPaces(NaN)).toBeNull())
+})

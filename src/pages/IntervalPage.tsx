@@ -1,0 +1,261 @@
+import { useMemo } from 'react'
+import { PaceInput } from '../components/PaceInput'
+import { BigStat, ResultCard } from '../components/ResultCard'
+import { TimeInput } from '../components/TimeInput'
+import { Card, DataTable, Field, Notice, PageTitle, Segmented, TextInput } from '../components/ui'
+import { formatDistance, formatLap, formatPace, formatTime } from '../lib/format'
+import { calcInterval, INTERVAL_PRESETS_M, type Rest } from '../lib/interval'
+import { laneLapMeters } from '../lib/track'
+import { kmToUnit, unitLabel, unitToKm } from '../lib/units'
+import { checkPace } from '../lib/validation'
+import { usePageParams } from '../state/router'
+import { useSettings } from '../state/settings'
+import { num, str } from './helpers'
+
+const DEFAULTS = {
+  rm: '400',
+  rc: '',
+  mode: 'pace',
+  p: '240',
+  rt: '',
+  n: '10',
+  rest: 'time',
+  rs: '60',
+  jm: '200',
+  jp: '420',
+  wu: '',
+  cd: '',
+  ep: '390',
+  lane: '',
+}
+
+export default function IntervalPage() {
+  const [s, set] = usePageParams('/interval', DEFAULTS)
+  const { unit } = useSettings().settings
+  const ul = unitLabel(unit)
+  const repMeters = s.rm === 'custom' ? num(s.rc) : num(s.rm)
+  const reps = num(s.n)
+  const lane = num(s.lane)
+  const wuKm = num(s.wu) != null ? unitToKm(num(s.wu)!, unit) : 0
+  const cdKm = num(s.cd) != null ? unitToKm(num(s.cd)!, unit) : 0
+
+  const rest: Rest =
+    s.rest === 'jog' ? { type: 'jog', meters: num(s.jm) ?? 0, paceSecPerKm: num(s.jp) ?? 0 } : { type: 'time', sec: num(s.rs) ?? 0 }
+
+  const r = useMemo(
+    () =>
+      repMeters && reps
+        ? calcInterval({
+            repMeters,
+            reps,
+            paceSecPerKm: s.mode === 'pace' ? (num(s.p) ?? undefined) : undefined,
+            repSec: s.mode === 'time' ? (num(s.rt) ?? undefined) : undefined,
+            rest,
+            warmupKm: wuKm,
+            cooldownKm: cdKm,
+            easyPaceSecPerKm: num(s.ep) ?? undefined,
+            lane: lane ?? undefined,
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [JSON.stringify(s), unit],
+  )
+
+  const errors: string[] = []
+  if (s.rm === 'custom' && !(repMeters && repMeters > 0)) errors.push('인터벌 거리를 0보다 크게 입력하세요')
+  if (!(reps && reps >= 1 && Number.isInteger(reps))) errors.push('반복 횟수는 1 이상의 정수로 입력하세요')
+  const warn = r ? checkPace(r.paceSecPerKm).warning : undefined
+  const hasLane = lane != null && lane > 1
+
+  const copy = r
+    ? `${repMeters}m × ${reps}회 · 1회 ${formatLap(r.repSec, 1)} (${formatPace(r.paceSecPerKm, unit)}) · 400m ${formatLap(r.pass400, 1)} · 총 ${formatTime(r.totalSec)} / ${formatDistance(kmToUnit(r.totalMeters / 1000, unit), 2)}${ul}`
+    : null
+
+  return (
+    <div className="space-y-4">
+      <PageTitle title="인터벌 계산기" desc="트랙 통과 시간과 총 훈련 시간·거리를 계산해요" />
+      <Card className="space-y-4">
+        <div className="space-y-1.5">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">인터벌 거리</div>
+          <Segmented
+            ariaLabel="인터벌 거리"
+            size="sm"
+            value={s.rm}
+            onChange={(v) => set({ rm: v })}
+            options={[...INTERVAL_PRESETS_M.map((m) => ({ value: String(m), label: `${m}m` })), { value: 'custom', label: '직접입력' }]}
+          />
+          {s.rm === 'custom' && (
+            <TextInput
+              aria-label="인터벌 거리 직접입력 (m)"
+              inputMode="numeric"
+              placeholder="미터 (예: 300)"
+              value={s.rc}
+              invalid={s.rc !== '' && !(num(s.rc)! > 0)}
+              onChange={(e) => set({ rc: e.target.value.replace(/[^0-9.]/g, '') })}
+            />
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">기준</div>
+          <Segmented
+            ariaLabel="기준 모드"
+            value={s.mode}
+            onChange={(v) => {
+              if (r && v !== s.mode) set({ mode: v, p: str(r.paceSecPerKm), rt: str(r.repSec, 1) })
+              else set({ mode: v })
+            }}
+            options={[
+              { value: 'pace', label: '목표 페이스 입력' },
+              { value: 'time', label: '1회 목표 시간 입력' },
+            ]}
+          />
+        </div>
+        {s.mode === 'pace' ? (
+          <PaceInput label="목표 페이스" value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
+        ) : (
+          <TimeInput short label="1회 목표 시간" value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
+        )}
+
+        <Field label="반복 횟수" htmlFor="reps">
+          <TextInput
+            id="reps"
+            inputMode="numeric"
+            value={s.n}
+            invalid={!(reps && reps >= 1)}
+            onChange={(e) => set({ n: e.target.value.replace(/[^0-9]/g, '') })}
+          />
+        </Field>
+
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">휴식 (반복 사이)</div>
+          <Segmented
+            ariaLabel="휴식 방식"
+            size="sm"
+            value={s.rest}
+            onChange={(v) => set({ rest: v })}
+            options={[
+              { value: 'time', label: '시간(초)' },
+              { value: 'jog', label: '조깅' },
+            ]}
+          />
+          {s.rest === 'time' ? (
+            <TextInput
+              aria-label="휴식 시간(초)"
+              inputMode="numeric"
+              value={s.rs}
+              onChange={(e) => set({ rs: e.target.value.replace(/[^0-9]/g, '') })}
+            />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="조깅 거리 (m)" htmlFor="jm">
+                <TextInput id="jm" inputMode="numeric" value={s.jm} onChange={(e) => set({ jm: e.target.value.replace(/[^0-9]/g, '') })} />
+              </Field>
+              <PaceInput label="조깅 페이스" value={num(s.jp)} onChange={(v) => set({ jp: str(v) })} />
+            </div>
+          )}
+        </div>
+
+        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-700" open={!!(s.wu || s.cd)}>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">워밍업 · 쿨다운 (선택)</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <Field label={`워밍업 (${ul})`} htmlFor="wu">
+              <TextInput id="wu" inputMode="decimal" value={s.wu} onChange={(e) => set({ wu: e.target.value.replace(/[^0-9.]/g, '') })} />
+            </Field>
+            <Field label={`쿨다운 (${ul})`} htmlFor="cd">
+              <TextInput id="cd" inputMode="decimal" value={s.cd} onChange={(e) => set({ cd: e.target.value.replace(/[^0-9.]/g, '') })} />
+            </Field>
+            <PaceInput label="워밍업·쿨다운 페이스" value={num(s.ep)} onChange={(v) => set({ ep: str(v) })} />
+          </div>
+        </details>
+
+        <div className="space-y-1.5">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">레인 (선택)</div>
+          <Segmented
+            ariaLabel="레인 선택"
+            size="sm"
+            value={s.lane || '1'}
+            onChange={(v) => set({ lane: v === '1' ? '' : v })}
+            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}` }))}
+          />
+          {hasLane && (
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {errors.map((e) => (
+        <Notice key={e} kind="error">
+          {e}
+        </Notice>
+      ))}
+      {warn && <Notice kind="warning">{warn}</Notice>}
+
+      {r && errors.length === 0 && (
+        <>
+          <ResultCard title={`${repMeters}m × ${reps}회`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
+            <div className="grid grid-cols-2 gap-3">
+              <BigStat label="1회 목표 시간" value={formatLap(r.repSec, 1)} sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor, 1)}` : undefined} />
+              <BigStat label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
+              {[
+                ['100m', r.pass100],
+                ['200m', r.pass200],
+                ['400m (한 바퀴)', r.pass400],
+              ].map(([label, sec]) => (
+                <div key={label as string}>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
+                  <div className="text-2xl font-black tabular-nums">{formatLap(sec as number, 1)}</div>
+                  {hasLane && (
+                    <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                      {lane}레인 {formatLap((sec as number) * r.laneFactor, 1)}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </ResultCard>
+
+          {r.laps.length > 0 && (
+            <Card className="space-y-2">
+              <h2 className="text-lg font-bold">바퀴별 누적 통과 시간</h2>
+              <DataTable
+                caption="바퀴별 통과 시간"
+                rows={r.laps}
+                columns={[
+                  { key: 'lap', header: '바퀴', render: (l) => (l.meters % 400 === 0 ? `${l.lap}바퀴` : `${l.lap - 1}바퀴 +${l.meters % 400}m`) },
+                  { key: 'm', header: '거리', align: 'right', render: (l) => `${l.meters}m` },
+                  { key: 'sec', header: '1레인', align: 'right', render: (l) => <b>{formatLap(l.sec, 1)}</b> },
+                  ...(hasLane
+                    ? [{ key: 'lane', header: `${lane}레인`, align: 'right' as const, render: (l: (typeof r.laps)[number]) => formatLap(l.laneSec ?? l.sec, 1) }]
+                    : []),
+                ]}
+              />
+            </Card>
+          )}
+
+          <Card className="space-y-2">
+            <h2 className="text-lg font-bold">총 훈련</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <BigStat label="총 시간" value={formatTime(r.totalSec)} />
+              <BigStat label="총 거리" value={formatDistance(kmToUnit(r.totalMeters / 1000, unit), 2)} unit={ul} />
+            </div>
+            <DataTable
+              caption="훈련 구성"
+              rows={r.breakdown.filter((b) => b.meters > 0 || b.sec > 0)}
+              columns={[
+                { key: 'l', header: '구성', render: (b) => b.label },
+                { key: 'm', header: '거리', align: 'right', render: (b) => `${formatDistance(kmToUnit(b.meters / 1000, unit), 2)}${ul}` },
+                { key: 't', header: '시간', align: 'right', render: (b) => formatTime(b.sec) },
+              ]}
+            />
+            {(wuKm > 0 || cdKm > 0) && !num(s.ep) && <Notice kind="warning">워밍업·쿨다운 페이스를 입력해야 시간이 계산돼요</Notice>}
+          </Card>
+        </>
+      )}
+    </div>
+  )
+}

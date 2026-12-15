@@ -9,6 +9,7 @@ import { ThemeApplier } from './components/ThemeApplier'
 
 const TABS = [
   { path: '/pace', label: '페이스', icon: '⏱️' },
+  { path: '/vdot', label: '훈련존', icon: '🎯' },
   { path: '/interval', label: '인터벌', icon: '🔁' },
   { path: '/buildup', label: '빌드업', icon: '📈' },
   { path: '/more', label: '더보기', icon: '☰' },
@@ -58,7 +59,7 @@ function Shell() {
         aria-label="주요 메뉴"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 print:hidden"
       >
-        <ul className="mx-auto grid max-w-3xl grid-cols-4">
+        <ul className="mx-auto grid max-w-3xl grid-cols-5">
           {TABS.map((t) => {
             const on = activeTab === t.path
             return (
@@ -71,7 +72,7 @@ function Shell() {
                     on ? 'font-extrabold text-orange-600 dark:text-orange-400' : 'font-medium text-slate-500 dark:text-slate-400',
                   )}
                 >
-                  {on && <span aria-hidden className="absolute inset-x-6 top-0 h-1 rounded-b bg-orange-500" />}
+                  {on && <span aria-hidden className="absolute inset-x-4 top-0 h-1 rounded-b bg-orange-500" />}
                   <span aria-hidden className="text-xl">
                     {t.icon}
                   </span>

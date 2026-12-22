@@ -4,7 +4,7 @@ import { TimeInput } from '../components/TimeInput'
 import { Button, Card, Notice, PageTitle } from '../components/ui'
 import { decodeDistance, distanceToKm, encodeDistance } from '../lib/distance'
 import { formatLap, formatPace } from '../lib/format'
-import { calcVdot, intervalSuggestions, trainingPaces, ZONE_INFO, type ZoneKey } from '../lib/vdot'
+import { calcVdot, intervalSuggestions, trainingPaces, WALK_PACE, ZONE_INFO, type ZoneKey } from '../lib/vdot'
 import { navigate, usePageParams } from '../state/router'
 import { useSettings } from '../state/settings'
 import { useProfileDefaults } from '../state/profile'
@@ -88,7 +88,7 @@ export default function VdotPage() {
                     </div>
                     {g.jogs.map((j) => (
                       <div key={j.meters} className="text-sm text-slate-600 dark:text-slate-300">
-                        휴식 {j.meters}m 조깅 시 {formatPace(j.pace, unit)}
+                        휴식 {j.meters}m {j.walk ? '걷기' : '조깅'} {formatPace(j.pace, unit)}
                       </div>
                     ))}
                   </div>
@@ -112,7 +112,7 @@ export default function VdotPage() {
             ))}
           </ul>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간과 비슷하게 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요. 휴식 조깅 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스예요.
+            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간과 비슷하게 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요. 휴식 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스이고, 200m가 {formatPace(WALK_PACE, unit)}보다 느리면 걷기로 표시해요.
           </p>
         </Card>
       )}

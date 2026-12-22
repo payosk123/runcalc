@@ -101,9 +101,12 @@ export interface IntervalSuggestion {
   reps: number
   /** 추천 휴식 (초, 10초 단위 반올림) */
   restSec: number
-  /** 휴식 시간 동안 해당 거리(m)를 조깅할 때의 페이스 (초/km) */
-  jogs: { meters: number; pace: number }[]
+  /** 휴식 시간 동안 해당 거리(m)를 갈 때의 페이스 (초/km). walk면 조깅 대신 걷기로 표시 */
+  jogs: { meters: number; pace: number; walk: boolean }[]
 }
+
+/** 200m 휴식이 이 페이스(초/km)보다 느리면 걷기로 본다 */
+export const WALK_PACE = 480
 
 /**
  * 400·800·1000m 인터벌 추천 (잭 다니엘스 기준).
@@ -121,7 +124,10 @@ export function intervalSuggestions(tp: TrainingPaces | null): IntervalSuggestio
   return plan.map(({ meters, reps, jogMeters }) => {
     const repSec = (pace * meters) / 1000
     const restSec = Math.round(repSec / 10) * 10
-    const jogs = jogMeters.map((m) => ({ meters: m, pace: (restSec * 1000) / m }))
+    const jogs = jogMeters.map((m) => {
+      const jogPace = (restSec * 1000) / m
+      return { meters: m, pace: jogPace, walk: m === 200 && jogPace > WALK_PACE }
+    })
     return { meters, zone: 'I', pace, repSec, reps, restSec, jogs }
   })
 }

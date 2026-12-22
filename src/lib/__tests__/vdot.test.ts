@@ -95,5 +95,10 @@ describe('인터벌 추천 (400·800·1000m)', () => {
     // VDOT 50: 400m 1회 94초 → 휴식 70초 → 200m 5:50/km
     expect(walks(50)).toEqual([[false], [false, true], [false, true]])
   })
+  it('10km 40분 이내는 800·1000m도 200m 휴식만 표시', () => {
+    const jogs = (sec: number) => intervalSuggestions(trainingPaces(calcVdot(10, sec))).map((g) => g.jogs.map((j) => j.meters))
+    expect(jogs(40 * 60)).toEqual([[200], [200], [200]])
+    expect(jogs(40 * 60 + 1)).toEqual([[200], [400, 200], [400, 200]])
+  })
   it('범위 밖이면 빈 목록', () => expect(intervalSuggestions(null)).toEqual([]))
 })

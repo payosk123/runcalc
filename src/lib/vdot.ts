@@ -101,6 +101,8 @@ export interface IntervalSuggestion {
   reps: number
   /** 추천 휴식 (초, 10초 단위 반올림) */
   restSec: number
+  /** 휴식 시간 동안 해당 거리(m)를 조깅할 때의 페이스 (초/km) */
+  jogs: { meters: number; pace: number }[]
 }
 
 /**
@@ -111,13 +113,15 @@ export interface IntervalSuggestion {
 export function intervalSuggestions(tp: TrainingPaces | null): IntervalSuggestion[] {
   if (!tp) return []
   const plan = [
-    { meters: 400, reps: 10 },
-    { meters: 800, reps: 6 },
-    { meters: 1000, reps: 5 },
+    { meters: 400, reps: 10, jogMeters: [200] },
+    { meters: 800, reps: 6, jogMeters: [400, 200] },
+    { meters: 1000, reps: 5, jogMeters: [400, 200] },
   ]
   const pace = tp.I
-  return plan.map(({ meters, reps }) => {
+  return plan.map(({ meters, reps, jogMeters }) => {
     const repSec = (pace * meters) / 1000
-    return { meters, zone: 'I', pace, repSec, reps, restSec: Math.round(repSec / 10) * 10 }
+    const restSec = Math.round(repSec / 10) * 10
+    const jogs = jogMeters.map((m) => ({ meters: m, pace: (restSec * 1000) / m }))
+    return { meters, zone: 'I', pace, repSec, reps, restSec, jogs }
   })
 }

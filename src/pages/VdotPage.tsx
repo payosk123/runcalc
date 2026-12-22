@@ -79,7 +79,7 @@ export default function VdotPage() {
                     <div className="font-bold">
                       {g.meters}m × {g.reps}회{' '}
                       <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
-                        ({g.zone === 'R' ? '반복 R' : '인터벌 I'} 페이스)
+                        (인터벌 {g.zone} 페이스)
                       </span>
                     </div>
                     <div className="text-2xl font-black tabular-nums">1회 {formatLap(g.repSec)}</div>
@@ -107,7 +107,7 @@ export default function VdotPage() {
             ))}
           </ul>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            400m는 스피드·주법용 R 페이스(휴식은 1회 시간의 약 2배), 800·1000m는 심폐 강화용 I 페이스(휴식은 1회 시간과 비슷하게)예요. 한 번에 총 4~5km를 기준으로 잡았어요.
+            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간과 비슷하게 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요.
           </p>
         </Card>
       )}

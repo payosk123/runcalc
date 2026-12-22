@@ -88,7 +88,7 @@ export default function VdotPage() {
                     </div>
                     {g.jogs.map((j) => (
                       <div key={j.meters} className="text-sm text-slate-600 dark:text-slate-300">
-                        휴식 {j.meters}m {j.walk ? '걷기' : '조깅'} {formatPace(j.pace, unit)}
+                        휴식 {j.meters}m {j.walk ? '걷기' : `조깅 ${formatPace(j.pace, unit)}`}
                       </div>
                     ))}
                   </div>
@@ -112,7 +112,7 @@ export default function VdotPage() {
             ))}
           </ul>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간의 약 80%(400m), 65%(800·1000m)로 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요. 휴식 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스이고, 200m가 {formatPace(WALK_PACE, unit)}보다 느리면 걷기로 표시해요.
+            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간의 약 80%(400m), 65%(800·1000m)로 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요. 휴식 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스이고, 200m가 {formatPace(WALK_PACE, unit)}보다 느리면 페이스 없이 걷기로 표시해요.
           </p>
         </Card>
       )}

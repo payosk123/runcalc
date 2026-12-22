@@ -65,5 +65,18 @@ describe('인터벌 추천 (400·800·1000m)', () => {
       expect(Math.abs(g.restSec - g.repSec)).toBeLessThanOrEqual(5)
     }
   })
+  it('휴식 조깅 페이스: 400m는 200m, 800·1000m는 400m와 200m', () => {
+    const sugg = intervalSuggestions(trainingPaces(calcVdot(10, 50 * 60)))
+    expect(sugg.map((g) => g.jogs.map((j) => j.meters))).toEqual([[200], [400, 200], [400, 200]])
+    // 휴식 1:50에 200m → 9:10/km, 3:40에 400m → 9:10/km, 200m → 18:20/km
+    expect(sugg[0].jogs[0].pace).toBeCloseTo(550, 6)
+    expect(sugg[1].jogs.map((j) => j.pace)).toEqual([550, 1100])
+  })
+  it('200m 휴식이 8:00/km보다 느리면 걷기, 400m는 항상 조깅', () => {
+    const walks = (vdot: number) => intervalSuggestions(trainingPaces(vdot)).map((g) => g.jogs.map((j) => j.walk))
+    expect(walks(40)).toEqual([[true], [false, true], [false, true]])
+    // VDOT 50: 400m 1회 94초 → 휴식 90초 → 200m 7:30/km
+    expect(walks(50)).toEqual([[false], [false, true], [false, true]])
+  })
   it('범위 밖이면 빈 목록', () => expect(intervalSuggestions(null)).toEqual([]))
 })

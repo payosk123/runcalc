@@ -50,7 +50,7 @@ describe('훈련 페이스 (다니엘스 표 대비 ±3초/km)', () => {
 })
 
 describe('인터벌 추천 (400·800·1000m)', () => {
-  it('10K 40:00 → 세 거리 모두 I 페이스, 휴식은 1회 시간과 비슷하게', () => {
+  it('10K 40:00 → 세 거리 모두 I 페이스, 휴식은 1회 시간의 0.8·0.65·0.65배', () => {
     const tp = trainingPaces(calcVdot(10, 40 * 60))!
     const sugg = intervalSuggestions(tp)
     const [r400, r800, r1000] = sugg
@@ -60,22 +60,23 @@ describe('인터벌 추천 (400·800·1000m)', () => {
     expect(r1000.repSec).toBeCloseTo(tp.I, 6)
     // 10K 40분(4:00/km)보다 빠른 페이스
     expect(r1000.pace).toBeLessThan(240)
-    for (const g of sugg) {
+    const ratios = [0.8, 0.65, 0.65]
+    sugg.forEach((g, i) => {
       expect(g.restSec % 10).toBe(0)
-      expect(Math.abs(g.restSec - g.repSec)).toBeLessThanOrEqual(5)
-    }
+      expect(Math.abs(g.restSec - g.repSec * ratios[i])).toBeLessThanOrEqual(5)
+    })
   })
   it('휴식 조깅 페이스: 400m는 200m, 800·1000m는 400m와 200m', () => {
     const sugg = intervalSuggestions(trainingPaces(calcVdot(10, 50 * 60)))
     expect(sugg.map((g) => g.jogs.map((j) => j.meters))).toEqual([[200], [400, 200], [400, 200]])
-    // 휴식 1:50에 200m → 9:10/km, 3:40에 400m → 9:10/km, 200m → 18:20/km
-    expect(sugg[0].jogs[0].pace).toBeCloseTo(550, 6)
-    expect(sugg[1].jogs.map((j) => j.pace)).toEqual([550, 1100])
+    expect(sugg.map((g) => g.restSec)).toEqual([90, 150, 180])
+    // 1:30에 200m → 7:30/km, 2:30에 400m → 6:15/km·200m → 12:30/km, 3:00 → 7:30·15:00/km
+    expect(sugg.map((g) => g.jogs.map((j) => j.pace))).toEqual([[450], [375, 750], [450, 900]])
   })
   it('200m 휴식이 8:00/km보다 느리면 걷기, 400m는 항상 조깅', () => {
     const walks = (vdot: number) => intervalSuggestions(trainingPaces(vdot)).map((g) => g.jogs.map((j) => j.walk))
-    expect(walks(40)).toEqual([[true], [false, true], [false, true]])
-    // VDOT 50: 400m 1회 94초 → 휴식 90초 → 200m 7:30/km
+    expect(walks(30)).toEqual([[true], [false, true], [false, true]])
+    // VDOT 50: 400m 1회 94초 → 휴식 70초 → 200m 5:50/km
     expect(walks(50)).toEqual([[false], [false, true], [false, true]])
   })
   it('범위 밖이면 빈 목록', () => expect(intervalSuggestions(null)).toEqual([]))

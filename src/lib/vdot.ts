@@ -110,20 +110,20 @@ export const WALK_PACE = 480
 
 /**
  * 400·800·1000m 인터벌 추천 (잭 다니엘스 기준).
- *  - 세 거리 모두 I 페이스 (VO2max), 휴식은 1회 시간과 비슷하게
+ *  - 세 거리 모두 I 페이스 (VO2max), 휴식 = 1회 시간 × restRatio (400m 0.8, 800·1000m 0.65)
  *  - 반복 횟수는 한 세션 총 4~5km가 되도록
  */
 export function intervalSuggestions(tp: TrainingPaces | null): IntervalSuggestion[] {
   if (!tp) return []
   const plan = [
-    { meters: 400, reps: 10, jogMeters: [200] },
-    { meters: 800, reps: 6, jogMeters: [400, 200] },
-    { meters: 1000, reps: 5, jogMeters: [400, 200] },
+    { meters: 400, reps: 10, restRatio: 0.8, jogMeters: [200] },
+    { meters: 800, reps: 6, restRatio: 0.65, jogMeters: [400, 200] },
+    { meters: 1000, reps: 5, restRatio: 0.65, jogMeters: [400, 200] },
   ]
   const pace = tp.I
-  return plan.map(({ meters, reps, jogMeters }) => {
+  return plan.map(({ meters, reps, restRatio, jogMeters }) => {
     const repSec = (pace * meters) / 1000
-    const restSec = Math.round(repSec / 10) * 10
+    const restSec = Math.round((repSec * restRatio) / 10) * 10
     const jogs = jogMeters.map((m) => {
       const jogPace = (restSec * 1000) / m
       return { meters: m, pace: jogPace, walk: m === 200 && jogPace > WALK_PACE }

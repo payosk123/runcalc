@@ -77,7 +77,7 @@ export default function VdotPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-bold">
-                      {g.meters}m × {g.reps}회{' '}
+                      {g.meters}m × {g.reps[0]}~{g.reps[1]}회{' '}
                       <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
                         (인터벌 {g.zone} 페이스)
                       </span>
@@ -99,7 +99,7 @@ export default function VdotPage() {
                         rm: String(g.meters),
                         mode: 'pace',
                         p: str(g.pace),
-                        n: String(g.reps),
+                        n: String(g.reps[0]),
                         rest: 'time',
                         rs: String(g.restSec),
                       })
@@ -112,7 +112,7 @@ export default function VdotPage() {
             ))}
           </ul>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 1회 시간의 약 80%(400m), 65%(800·1000m)로 잡았어요. 한 번에 총 4~5km를 뛰는 게 기준이에요. 휴식 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스이고, 200m가 {formatPace(WALK_PACE, unit)}보다 느리면 페이스 없이 걷기로 표시해요.
+            400·800·1000m 모두 심폐 강화용 I 페이스이고, 휴식은 기록대에 맞춰 1회 시간의 약 {Math.round(sugg[0].restRatio * 100)}%(400m), {Math.round(sugg[1].restRatio * 100)}%(800·1000m)로 잡았어요. 횟수는 적은 쪽부터 시작해 몸 상태에 맞춰 늘려 보세요. 계산기에는 적은 횟수가 채워져요. 휴식 페이스는 휴식 시간에 딱 맞춰 그 거리를 갈 때의 페이스이고, 200m가 {formatPace(WALK_PACE, unit)}보다 느리면 페이스 없이 걷기로 표시해요.
           </p>
         </Card>
       )}

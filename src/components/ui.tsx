@@ -52,15 +52,18 @@ export function Segmented<T extends string>({
   onChange,
   ariaLabel,
   size = 'md',
+  oneLine = false,
 }: {
   options: SegOption<T>[]
   value: T
   onChange: (v: T) => void
   ariaLabel: string
   size?: 'sm' | 'md'
+  /** 휴대폰에서 줄바꿈 없이 같은 너비로 한 줄에 놓는다 (짧은 라벨용) */
+  oneLine?: boolean
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={ariaLabel} className={cx('flex gap-1.5', oneLine ? 'max-sm:gap-1' : 'flex-wrap')}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -72,6 +75,7 @@ export function Segmented<T extends string>({
             className={cx(
               'min-h-11 rounded-xl border-2 font-semibold transition-colors',
               size === 'sm' ? 'px-2.5 text-sm' : 'px-3.5',
+              oneLine && 'max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-0 max-[380px]:text-xs',
               on
                 ? 'border-orange-500 bg-orange-500 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:border-orange-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200',

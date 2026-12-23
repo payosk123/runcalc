@@ -20,7 +20,7 @@ export function BigStat({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</div>
+      <div className={cx('text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400', !compact && 'uppercase')}>{label}</div>
       <div className={compact ? 'flex flex-wrap items-baseline gap-x-0.5' : 'flex items-baseline gap-1'}>
         <span
           className={`${compact ? 'text-3xl min-[400px]:text-4xl' : 'text-4xl'} font-black tabular-nums leading-tight text-slate-900 sm:text-5xl dark:text-white`}

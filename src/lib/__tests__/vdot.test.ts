@@ -70,24 +70,20 @@ describe('인터벌 추천 (400·800·1000m)', () => {
   })
   it('10km 기록대별 휴식 비율 (경계 포함)', () => {
     const at = (km: number, sec: number) => {
-      const t = restTier(calcVdot(km, sec))
-      return [t.short, t.long]
+      const { rest } = restTier(calcVdot(km, sec))
+      return [rest[400], rest[800], rest[1000]]
     }
-    expect(at(10, 40 * 60)).toEqual([0.7, 0.5])
-    expect(at(10, 40 * 60 + 1)).toEqual([0.8, 0.65])
-    expect(at(10, 50 * 60)).toEqual([0.8, 0.65])
-    expect(at(10, 50 * 60 + 1)).toEqual([0.9, 0.75])
-    expect(at(10, 60 * 60)).toEqual([0.9, 0.75])
-    expect(at(10, 60 * 60 + 1)).toEqual([1, 0.9])
+    expect(at(10, 40 * 60)).toEqual([0.7, 0.5, 0.5])
+    for (const sec of [40 * 60 + 1, 50 * 60, 60 * 60, 80 * 60]) expect(at(10, sec)).toEqual([0.8, 0.75, 0.65])
     // 다른 거리는 VDOT로 환산: 5km 19:00 ≈ 10km 39분대
-    expect(at(5, 19 * 60)).toEqual([0.7, 0.5])
+    expect(at(5, 19 * 60)).toEqual([0.7, 0.5, 0.5])
   })
   it('휴식 조깅 페이스: 400m는 200m, 800·1000m는 400m와 200m', () => {
     const sugg = intervalSuggestions(trainingPaces(calcVdot(10, 50 * 60)))
     expect(sugg.map((g) => g.jogs.map((j) => j.meters))).toEqual([[200], [400, 200], [400, 200]])
-    expect(sugg.map((g) => g.restSec)).toEqual([90, 150, 180])
-    // 1:30에 200m → 7:30/km, 2:30에 400m → 6:15/km·200m → 12:30/km, 3:00 → 7:30·15:00/km
-    expect(sugg.map((g) => g.jogs.map((j) => j.pace))).toEqual([[450], [375, 750], [450, 900]])
+    expect(sugg.map((g) => g.restSec)).toEqual([90, 170, 180])
+    // 1:30에 200m → 7:30/km, 2:50에 400m → 7:05/km·200m → 14:10/km, 3:00 → 7:30·15:00/km
+    expect(sugg.map((g) => g.jogs.map((j) => j.pace))).toEqual([[450], [425, 850], [450, 900]])
   })
   it('200m 휴식이 8:00/km보다 느리면 걷기, 400m는 항상 조깅', () => {
     const walks = (vdot: number) => intervalSuggestions(trainingPaces(vdot)).map((g) => g.jogs.map((j) => j.walk))

@@ -151,6 +151,39 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement> & {
   )
 }
 
+/** 짧은 선택지용 드롭다운 (기기 기본 목록 사용) */
+export function Select<T extends string>({
+  options,
+  value,
+  onChange,
+  id,
+}: {
+  options: SegOption<T>[]
+  value: T
+  onChange: (v: T) => void
+  id?: string
+}) {
+  return (
+    <div className="relative">
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="min-h-11 w-full cursor-pointer appearance-none rounded-xl border-2 border-slate-300 bg-white pl-2.5 pr-6 text-base font-semibold text-slate-900 outline-none focus:border-orange-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute right-1.5 top-1/2 h-4 w-4 -translate-y-1/2 fill-slate-500">
+        <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" />
+      </svg>
+    </div>
+  )
+}
+
 export interface Column<R> {
   key: string
   header: string

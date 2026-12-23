@@ -12,11 +12,13 @@ export function PaceInput({
   value,
   onChange,
   showWarning = true,
+  hideLabel,
 }: {
   label: string
   value: number | null
   onChange: (secPerKm: number | null) => void
   showWarning?: boolean
+  hideLabel?: boolean
 }) {
   const { unit } = useSettings().settings
   const shown = value != null ? paceToUnit(value, unit) : null
@@ -25,6 +27,7 @@ export function PaceInput({
     <div>
       <DurationInput
         label={label}
+        hideLabel={hideLabel}
         value={shown}
         onChange={(v) => onChange(v == null ? null : paceFromUnit(v, unit))}
         segments={['m', 's']}

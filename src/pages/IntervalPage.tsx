@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { PaceInput } from '../components/PaceInput'
 import { BigStat, ResultCard } from '../components/ResultCard'
 import { TimeInput } from '../components/TimeInput'
-import { Button, Card, DataTable, Field, Notice, PageTitle, Segmented, TextInput } from '../components/ui'
+import { Button, Card, DataTable, Field, Notice, PageTitle, Segmented, Select, TextInput } from '../components/ui'
 import { formatDistance, formatLap, formatPace, formatTime } from '../lib/format'
 import { calcInterval, INTERVAL_PRESETS_M, type Rest } from '../lib/interval'
 import { laneLapMeters } from '../lib/track'
@@ -74,52 +74,127 @@ export default function IntervalPage() {
     : null
 
   return (
-    <div className="space-y-4">
-      <PageTitle title="인터벌 계산기" desc="트랙 통과 시간과 총 훈련 시간·거리를 계산해요" />
-      <Card className="space-y-4">
-        <div className="space-y-1.5">
-          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">인터벌 거리</div>
-          <Segmented
-            ariaLabel="인터벌 거리"
-            oneLine
-            size="sm"
-            value={s.rm}
-            onChange={(v) => set({ rm: v })}
-            options={[...INTERVAL_PRESETS_M.map((m) => ({ value: String(m), label: `${m}m` })), { value: 'custom', label: '직접입력' }]}
+    <div className="space-y-3">
+      <div className="max-sm:sr-only">
+        <PageTitle title="인터벌 계산기" />
+      </div>
+      {/* 휴대폰 첫 화면에 입력과 결과가 함께 보이도록 입력을 한 카드에 촘촘히 모은다 */}
+      <Card className="space-y-2.5 px-3! pb-0! pt-3! sm:px-4!">
+        <Segmented
+          ariaLabel="인터벌 거리"
+          oneLine
+          size="sm"
+          value={s.rm}
+          onChange={(v) => set({ rm: v })}
+          options={[...INTERVAL_PRESETS_M.map((m) => ({ value: String(m), label: `${m}m` })), { value: 'custom', label: '직접입력' }]}
+        />
+        {s.rm === 'custom' && (
+          <TextInput
+            aria-label="인터벌 거리 직접입력 (m)"
+            inputMode="numeric"
+            placeholder="미터 (예: 300)"
+            value={s.rc}
+            invalid={s.rc !== '' && !(num(s.rc)! > 0)}
+            onChange={(e) => set({ rm: 'custom', rc: e.target.value.replace(/[^0-9.]/g, '') })}
           />
-          {s.rm === 'custom' && (
-            <TextInput
-              aria-label="인터벌 거리 직접입력 (m)"
-              inputMode="numeric"
-              placeholder="미터 (예: 300)"
-              value={s.rc}
-              invalid={s.rc !== '' && !(num(s.rc)! > 0)}
-              onChange={(e) => set({ rm: 'custom', rc: e.target.value.replace(/[^0-9.]/g, '') })}
-            />
-          )}
-        </div>
-
+        )}
         {!distanceOk && <Notice kind="error">인터벌 거리를 0보다 크게 입력하세요</Notice>}
 
-        <div className="space-y-1.5">
-          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">레인 (선택)</div>
-          <Segmented
-            ariaLabel="레인 선택"
-            oneLine
-            size="sm"
-            value={s.lane || '1'}
-            onChange={(v) => set({ lane: v === '1' ? '' : v })}
-            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}` }))}
-          />
-          {hasLane && (
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.
-            </div>
-          )}
+        <div className="flex gap-1.5">
+          <div className="min-w-0 max-sm:flex-1">
+            <Segmented
+              ariaLabel="기준 모드"
+              oneLine
+              size="sm"
+              value={s.mode}
+              onChange={(v) => {
+                if (r && v !== s.mode) set({ mode: v, p: str(r.paceSecPerKm), rt: str(r.repSec, 1) })
+                else set({ mode: v })
+              }}
+              options={[
+                { value: 'pace', label: '목표 페이스' },
+                { value: 'time', label: '1회 목표 시간' },
+              ]}
+            />
+          </div>
+          <Button
+            className="ml-auto shrink-0 border-orange-400! px-2.5! text-sm"
+            aria-label="인터벌 페이스 추천받기"
+            onClick={() => navigate('/vdot')}
+          >
+            🎯 <span className="sm:hidden">추천</span>
+            <span className="max-sm:hidden">인터벌 페이스 추천받기</span>
+          </Button>
         </div>
+        {s.mode === 'pace' ? (
+          <PaceInput label="목표 페이스" hideLabel showWarning={false} value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
+        ) : (
+          <TimeInput short label="1회 목표 시간" hideLabel value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
+        )}
+        {warn && <Notice kind="warning">{warn}</Notice>}
+
+        <div className="grid grid-cols-4 gap-2">
+          <Field label="반복(회)" htmlFor="reps">
+            <TextInput
+              id="reps"
+              className="px-2.5!"
+              inputMode="numeric"
+              value={s.n}
+              invalid={!repsOk}
+              onChange={(e) => set({ n: e.target.value.replace(/[^0-9]/g, '') })}
+            />
+          </Field>
+          <Field label="휴식 방식" htmlFor="rest">
+            <Select
+              id="rest"
+              value={s.rest}
+              onChange={(v) => set({ rest: v })}
+              options={[
+                { value: 'time', label: '시간' },
+                { value: 'jog', label: '조깅' },
+              ]}
+            />
+          </Field>
+          {s.rest === 'jog' ? (
+            <Field label="조깅(m)" htmlFor="jm">
+              <TextInput id="jm" className="px-2.5!" inputMode="numeric" value={s.jm} onChange={(e) => set({ jm: e.target.value.replace(/[^0-9]/g, '') })} />
+            </Field>
+          ) : (
+            <Field label="휴식(초)" htmlFor="rs">
+              <TextInput id="rs" className="px-2.5!" inputMode="numeric" value={s.rs} onChange={(e) => set({ rs: e.target.value.replace(/[^0-9]/g, '') })} />
+            </Field>
+          )}
+          <Field label="레인" htmlFor="lane">
+            <Select
+              id="lane"
+              value={s.lane || '1'}
+              onChange={(v) => set({ lane: v === '1' ? '' : v })}
+              options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}` }))}
+            />
+          </Field>
+        </div>
+        {!repsOk && <Notice kind="error">반복 횟수는 1 이상의 정수로 입력하세요</Notice>}
+        {s.rest === 'jog' && <PaceInput label="조깅 페이스" value={num(s.jp)} onChange={(v) => set({ jp: str(v) })} />}
+        {hasLane && (
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.
+          </div>
+        )}
+
+        <details className="border-t border-slate-200 dark:border-slate-700" open={!!(s.wu || s.cd)}>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-slate-700 dark:text-slate-200">워밍업 · 쿨다운 (선택)</summary>
+          <div className="mt-1 grid gap-3 sm:grid-cols-3">
+            <Field label={`워밍업 (${ul})`} htmlFor="wu">
+              <TextInput id="wu" inputMode="decimal" value={s.wu} onChange={(e) => set({ wu: e.target.value.replace(/[^0-9.]/g, '') })} />
+            </Field>
+            <Field label={`쿨다운 (${ul})`} htmlFor="cd">
+              <TextInput id="cd" inputMode="decimal" value={s.cd} onChange={(e) => set({ cd: e.target.value.replace(/[^0-9.]/g, '') })} />
+            </Field>
+            <PaceInput label="워밍업·쿨다운 페이스" value={num(s.ep)} onChange={(v) => set({ ep: str(v) })} />
+          </div>
+        </details>
       </Card>
 
-      {/* 아래 입력을 고치는 동안 화면이 밀리지 않도록, 값이 비어도 카드는 남기고 숫자만 비운다 */}
       <ResultCard title={!distanceOk ? '계산 결과' : repsOk ? `${repMeters}m × ${reps}회` : `${repMeters}m`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <BigStat
@@ -139,7 +214,7 @@ export default function IntervalPage() {
           {[
             ['100m', r?.pass100],
             ['200m', r?.pass200],
-            ['400m (한 바퀴)', r?.pass400],
+            ['400m·1바퀴', r?.pass400],
           ].map(([label, sec]) => (
             <div key={label as string}>
               <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
@@ -153,97 +228,6 @@ export default function IntervalPage() {
           ))}
         </div>
       </ResultCard>
-
-      <Card className="space-y-4">
-        <div className="space-y-1.5">
-          {/* 휴대폰에서는 결과가 첫 화면에 들어오도록 제목을 숨기고 버튼을 한 줄로 둔다 */}
-          <div className="hidden text-sm font-semibold text-slate-700 sm:block dark:text-slate-200">기준</div>
-          <Segmented
-            ariaLabel="기준 모드"
-            size="sm"
-            value={s.mode}
-            onChange={(v) => {
-              if (r && v !== s.mode) set({ mode: v, p: str(r.paceSecPerKm), rt: str(r.repSec, 1) })
-              else set({ mode: v })
-            }}
-            options={[
-              { value: 'pace', label: '목표 페이스' },
-              { value: 'time', label: '1회 목표 시간' },
-            ]}
-          />
-        </div>
-        <div className="relative sm:flex sm:items-end sm:gap-x-4">
-          <div className="min-w-0 sm:flex-1">
-            {s.mode === 'pace' ? (
-              <PaceInput label="목표 페이스" value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
-            ) : (
-              <TimeInput short label="1회 목표 시간" value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
-            )}
-          </div>
-          <Button
-            variant="primary"
-            className="shrink-0 max-sm:absolute max-sm:-top-3 max-sm:right-0 max-sm:min-h-9! max-sm:px-3! max-sm:text-sm"
-            aria-label="인터벌 페이스 추천받기"
-            onClick={() => navigate('/vdot')}
-          >
-            🎯 <span className="max-sm:hidden">인터벌</span> 페이스 추천받기
-          </Button>
-        </div>
-        {warn && <Notice kind="warning">{warn}</Notice>}
-
-        <Field label="반복 횟수" htmlFor="reps">
-          <TextInput
-            id="reps"
-            inputMode="numeric"
-            value={s.n}
-            invalid={!repsOk}
-            onChange={(e) => set({ n: e.target.value.replace(/[^0-9]/g, '') })}
-          />
-        </Field>
-        {!repsOk && <Notice kind="error">반복 횟수는 1 이상의 정수로 입력하세요</Notice>}
-
-        <div className="space-y-2">
-          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">휴식 (반복 사이)</div>
-          <Segmented
-            ariaLabel="휴식 방식"
-            size="sm"
-            value={s.rest}
-            onChange={(v) => set({ rest: v })}
-            options={[
-              { value: 'time', label: '시간(초)' },
-              { value: 'jog', label: '조깅' },
-            ]}
-          />
-          {s.rest === 'time' ? (
-            <TextInput
-              aria-label="휴식 시간(초)"
-              inputMode="numeric"
-              value={s.rs}
-              onChange={(e) => set({ rs: e.target.value.replace(/[^0-9]/g, '') })}
-            />
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="조깅 거리 (m)" htmlFor="jm">
-                <TextInput id="jm" inputMode="numeric" value={s.jm} onChange={(e) => set({ jm: e.target.value.replace(/[^0-9]/g, '') })} />
-              </Field>
-              <PaceInput label="조깅 페이스" value={num(s.jp)} onChange={(v) => set({ jp: str(v) })} />
-            </div>
-          )}
-        </div>
-
-        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-700" open={!!(s.wu || s.cd)}>
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">워밍업 · 쿨다운 (선택)</summary>
-          <div className="mt-2 grid gap-3 sm:grid-cols-3">
-            <Field label={`워밍업 (${ul})`} htmlFor="wu">
-              <TextInput id="wu" inputMode="decimal" value={s.wu} onChange={(e) => set({ wu: e.target.value.replace(/[^0-9.]/g, '') })} />
-            </Field>
-            <Field label={`쿨다운 (${ul})`} htmlFor="cd">
-              <TextInput id="cd" inputMode="decimal" value={s.cd} onChange={(e) => set({ cd: e.target.value.replace(/[^0-9.]/g, '') })} />
-            </Field>
-            <PaceInput label="워밍업·쿨다운 페이스" value={num(s.ep)} onChange={(v) => set({ ep: str(v) })} />
-          </div>
-        </details>
-      </Card>
 
       {r && repsOk && (
         <>

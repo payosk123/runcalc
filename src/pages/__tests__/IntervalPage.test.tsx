@@ -25,11 +25,23 @@ describe('인터벌 페이지', () => {
     expect(labels).toEqual(['200m', '400m', '800m', '1000m', '2000m', '직접입력'])
   })
 
-  it('결과 카드가 반복 횟수 입력보다 먼저 나온다', () => {
+  it('인터벌 거리 → 레인 → 결과 → 기준 → 반복 횟수 순서로 나온다', () => {
     open()
-    const result = screen.getByRole('heading', { name: '400m × 10회' })
-    const reps = screen.getByLabelText('반복 횟수')
-    expect(result.compareDocumentPosition(reps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const order = [
+      screen.getByRole('group', { name: '인터벌 거리' }),
+      screen.getByRole('group', { name: '레인 선택' }),
+      screen.getByRole('heading', { name: '400m × 10회' }),
+      screen.getByRole('group', { name: '기준 모드' }),
+      screen.getByLabelText('반복 횟수'),
+    ]
+    for (let i = 1; i < order.length; i++)
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('페이스가 비어도 결과 카드 자리는 남는다', () => {
+    open({ p: '' })
+    expect(screen.getByRole('heading', { name: '400m × 10회' })).toBeTruthy()
+    expect(screen.getAllByText('–').length).toBe(6)
   })
 
   it('버튼에서 빠진 거리의 예전 링크는 직접입력으로 열린다', () => {

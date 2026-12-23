@@ -98,6 +98,62 @@ export default function IntervalPage() {
           )}
         </div>
 
+        {!distanceOk && <Notice kind="error">인터벌 거리를 0보다 크게 입력하세요</Notice>}
+
+        <div className="space-y-1.5">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">레인 (선택)</div>
+          <Segmented
+            ariaLabel="레인 선택"
+            oneLine
+            size="sm"
+            value={s.lane || '1'}
+            onChange={(v) => set({ lane: v === '1' ? '' : v })}
+            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}` }))}
+          />
+          {hasLane && (
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* 아래 입력을 고치는 동안 화면이 밀리지 않도록, 값이 비어도 카드는 남기고 숫자만 비운다 */}
+      <ResultCard title={!distanceOk ? '계산 결과' : repsOk ? `${repMeters}m × ${reps}회` : `${repMeters}m`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <BigStat
+            compact
+            label="1회 목표 시간"
+            value={r ? formatLap(r.repSec) : '–'}
+            sub={r && hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor)}` : undefined}
+          />
+          <BigStat compact label="페이스" value={r ? formatPace(r.paceSecPerKm, unit, false) : '–'} unit={unit === 'km' ? '/km' : '/mi'} />
+          <BigStat
+            compact
+            label={r && s.rest === 'jog' && r.restMetersEach > 0 ? `휴식·${formatDistance(r.restMetersEach, 0)}m 조깅` : '휴식'}
+            value={!r ? '–' : reps !== 1 && r.restSecEach > 0 ? formatLap(r.restSecEach) : '없음'}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
+          {[
+            ['100m', r?.pass100],
+            ['200m', r?.pass200],
+            ['400m (한 바퀴)', r?.pass400],
+          ].map(([label, sec]) => (
+            <div key={label as string}>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
+              <div className="text-2xl font-black tabular-nums">{r ? formatLap(sec as number) : '–'}</div>
+              {r && hasLane && (
+                <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                  {lane}레인 {formatLap((sec as number) * r.laneFactor)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </ResultCard>
+
+      <Card className="space-y-4">
         <div className="space-y-1.5">
           {/* 휴대폰에서는 결과가 첫 화면에 들어오도록 제목을 숨기고 버튼을 한 줄로 둔다 */}
           <div className="hidden text-sm font-semibold text-slate-700 sm:block dark:text-slate-200">기준</div>
@@ -132,49 +188,8 @@ export default function IntervalPage() {
             🎯 <span className="max-sm:hidden">인터벌</span> 페이스 추천받기
           </Button>
         </div>
-      </Card>
+        {warn && <Notice kind="warning">{warn}</Notice>}
 
-      {!distanceOk && <Notice kind="error">인터벌 거리를 0보다 크게 입력하세요</Notice>}
-      {warn && <Notice kind="warning">{warn}</Notice>}
-
-      {r && (
-        <ResultCard title={repsOk ? `${repMeters}m × ${reps}회` : `${repMeters}m`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <BigStat
-              compact
-              label="1회 목표 시간"
-              value={formatLap(r.repSec)}
-              sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor)}` : undefined}
-            />
-            <BigStat compact label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
-            <BigStat
-              compact
-              label="휴식"
-              value={reps !== 1 && r.restSecEach > 0 ? formatLap(r.restSecEach) : '없음'}
-              sub={s.rest === 'jog' && r.restMetersEach > 0 ? `${formatDistance(r.restMetersEach, 0)}m 조깅` : undefined}
-            />
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
-            {[
-              ['100m', r.pass100],
-              ['200m', r.pass200],
-              ['400m (한 바퀴)', r.pass400],
-            ].map(([label, sec]) => (
-              <div key={label as string}>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
-                <div className="text-2xl font-black tabular-nums">{formatLap(sec as number)}</div>
-                {hasLane && (
-                  <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
-                    {lane}레인 {formatLap((sec as number) * r.laneFactor)}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </ResultCard>
-      )}
-
-      <Card className="space-y-4">
         <Field label="반복 횟수" htmlFor="reps">
           <TextInput
             id="reps"
@@ -227,22 +242,6 @@ export default function IntervalPage() {
             <PaceInput label="워밍업·쿨다운 페이스" value={num(s.ep)} onChange={(v) => set({ ep: str(v) })} />
           </div>
         </details>
-
-        <div className="space-y-1.5">
-          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">레인 (선택)</div>
-          <Segmented
-            ariaLabel="레인 선택"
-            size="sm"
-            value={s.lane || '1'}
-            onChange={(v) => set({ lane: v === '1' ? '' : v })}
-            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}` }))}
-          />
-          {hasLane && (
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.
-            </div>
-          )}
-        </div>
       </Card>
 
       {r && repsOk && (

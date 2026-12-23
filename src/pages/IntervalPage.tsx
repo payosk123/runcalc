@@ -101,7 +101,7 @@ export default function IntervalPage() {
         {!distanceOk && <Notice kind="error">인터벌 거리를 0보다 크게 입력하세요</Notice>}
 
         <div className="flex gap-1.5">
-          <div className="min-w-0 max-sm:flex-1">
+          <div className="min-w-0 max-sm:flex-1 max-sm:[&_button]:text-xs max-[380px]:[&_button]:text-[11px]">
             <Segmented
               ariaLabel="기준 모드"
               oneLine
@@ -118,12 +118,13 @@ export default function IntervalPage() {
             />
           </div>
           <Button
-            className="ml-auto shrink-0 border-orange-400! px-2.5! text-sm"
-            aria-label="인터벌 페이스 추천받기"
+            className="ml-auto shrink-0 border-orange-400! px-1.5! text-xs whitespace-nowrap max-[380px]:text-[11px] sm:px-2.5! sm:text-sm"
             onClick={() => navigate('/vdot')}
           >
-            🎯 <span className="sm:hidden">추천</span>
-            <span className="max-sm:hidden">인터벌 페이스 추천받기</span>
+            <span aria-hidden className="max-[380px]:hidden">
+              🎯
+            </span>
+            인터벌 페이스 추천받기
           </Button>
         </div>
         {s.mode === 'pace' ? (

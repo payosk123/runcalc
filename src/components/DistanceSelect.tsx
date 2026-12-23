@@ -10,10 +10,13 @@ const PRESETS: DistancePreset[] = ['5k', '10k', 'half', 'full', 'custom']
 /** 5K / 10K / 하프 / 풀 / 직접입력(km·m, mile 설정 시 mi도) */
 export function DistanceSelect({
   label = '거리',
+  compact = false,
   value,
   onChange,
 }: {
   label?: string
+  /** 제목을 화면에서 숨기고 버튼을 휴대폰에서 한 줄로 놓는다 */
+  compact?: boolean
   value: DistanceValue
   onChange: (v: DistanceValue) => void
 }) {
@@ -25,11 +28,12 @@ export function DistanceSelect({
 
   return (
     <div className="space-y-1.5">
-      <div id={id} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+      <div id={id} className={compact ? 'sr-only' : 'text-sm font-semibold text-slate-700 dark:text-slate-200'}>
         {label}
       </div>
       <Segmented
         ariaLabel={label}
+        oneLine={compact}
         size="sm"
         value={value.preset}
         onChange={(p) =>

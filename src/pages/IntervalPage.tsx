@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { PaceInput } from '../components/PaceInput'
+import { LabeledPace, PaceInput } from '../components/PaceInput'
 import { BigStat, ResultCard } from '../components/ResultCard'
 import { TimeInput } from '../components/TimeInput'
 import { Button, Card, DataTable, Field, Notice, PageTitle, Segmented, Select, TextInput } from '../components/ui'
@@ -77,10 +77,8 @@ export default function IntervalPage() {
     : null
 
   return (
-    <div className="space-y-3">
-      <div className="max-sm:sr-only">
-        <PageTitle title="인터벌 계산기" />
-      </div>
+    <div className="space-y-2 sm:space-y-3">
+      <PageTitle compact title="인터벌 계산기" />
       {/* 휴대폰 첫 화면에 입력과 결과가 함께 보이도록 입력을 한 카드에 촘촘히 모은다 */}
       <Card className="space-y-2 px-3! pb-0! pt-3! sm:px-4!">
         <Segmented
@@ -178,16 +176,7 @@ export default function IntervalPage() {
           </Field>
         </div>
         {!repsOk && <Notice kind="error">반복 횟수는 1 이상의 정수로 입력하세요</Notice>}
-        {s.rest === 'jog' && (
-          <div className="flex items-center gap-2">
-            <span aria-hidden className="shrink-0 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              조깅 페이스
-            </span>
-            <div className="min-w-0 flex-1">
-              <PaceInput label="조깅 페이스" hideLabel showWarning={false} value={num(s.jp)} onChange={(v) => set({ jp: str(v) })} />
-            </div>
-          </div>
-        )}
+        {s.rest === 'jog' && <LabeledPace label="조깅 페이스" value={num(s.jp)} onChange={(v) => set({ jp: str(v) })} />}
         {hasLane && (
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {lane}레인 한 바퀴 ≈ {formatDistance(laneLapMeters(lane!), 2)}m. 같은 페이스를 유지하는 통과 시간을 함께 보여줘요.

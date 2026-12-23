@@ -81,6 +81,7 @@ export default function IntervalPage() {
           <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">인터벌 거리</div>
           <Segmented
             ariaLabel="인터벌 거리"
+            oneLine
             size="sm"
             value={s.rm}
             onChange={(v) => set({ rm: v })}

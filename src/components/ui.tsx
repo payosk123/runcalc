@@ -75,7 +75,7 @@ export function Segmented<T extends string>({
             className={cx(
               'min-h-11 rounded-xl border-2 font-semibold transition-colors',
               size === 'sm' ? 'px-2.5 text-sm' : 'px-3.5',
-              oneLine && 'max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-0',
+              oneLine && 'max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-0 max-[380px]:text-xs',
               on
                 ? 'border-orange-500 bg-orange-500 text-white'
                 : 'border-slate-300 bg-white text-slate-700 hover:border-orange-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200',

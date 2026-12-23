@@ -2,7 +2,7 @@
 
 import { laneFactor, TRACK_LAP_M } from './track'
 
-export const INTERVAL_PRESETS_M = [200, 400, 800, 1000, 2000] as const
+export const INTERVAL_PRESETS_M = [400, 800, 1000, 2000] as const
 
 export type Rest = { type: 'time'; sec: number } | { type: 'jog'; meters: number; paceSecPerKm: number }
 

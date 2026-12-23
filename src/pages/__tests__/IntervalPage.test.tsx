@@ -17,12 +17,12 @@ function open(params: Record<string, string> = {}) {
 }
 
 describe('인터벌 페이지', () => {
-  it('거리 버튼은 200·400·800·1000·2000m와 직접입력', () => {
+  it('거리 버튼은 400·800·1000·2000m와 직접입력', () => {
     open()
     const labels = within(screen.getByRole('group', { name: '인터벌 거리' }))
       .getAllByRole('button')
       .map((b) => b.textContent!.replace('✓ ', ''))
-    expect(labels).toEqual(['200m', '400m', '800m', '1000m', '2000m', '직접입력'])
+    expect(labels).toEqual(['400m', '800m', '1000m', '2000m', '직접입력'])
   })
 
   it('인터벌 거리 → 레인 → 결과 → 기준 → 반복 횟수 순서로 나온다', () => {

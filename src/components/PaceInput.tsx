@@ -42,3 +42,17 @@ export function PaceInput({
     </div>
   )
 }
+
+/** 제목을 왼쪽에 붙여 한 줄로 놓는 페이스 입력 */
+export function LabeledPace(props: { label: string; value: number | null; onChange: (secPerKm: number | null) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-hidden className="shrink-0 text-sm font-semibold text-slate-700 dark:text-slate-200">
+        {props.label}
+      </span>
+      <div className="min-w-0 flex-1">
+        <PaceInput {...props} hideLabel showWarning={false} />
+      </div>
+    </div>
+  )
+}

@@ -244,10 +244,11 @@ export function DataTable<R>({
   )
 }
 
-export function PageTitle({ title, desc }: { title: string; desc?: string }) {
+/** compact: 휴대폰 첫 화면에 결과까지 담아야 하는 페이지용 작은 제목 */
+export function PageTitle({ title, desc, compact = false }: { title: string; desc?: string; compact?: boolean }) {
   return (
-    <header className="mb-3">
-      <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">{title}</h1>
+    <header className={compact ? 'max-sm:-mt-2' : 'mb-3'}>
+      <h1 className={cx('text-2xl font-extrabold text-slate-900 dark:text-white', compact && 'max-sm:text-lg max-sm:leading-6')}>{title}</h1>
       {desc && <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{desc}</p>}
     </header>
   )

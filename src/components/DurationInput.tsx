@@ -121,7 +121,8 @@ export function DurationInput({ label, value, onChange, segments, firstMax = 59,
                 {!hideLabel && <span className="text-[11px] text-slate-500 dark:text-slate-400">{SEG_LABEL[seg]}</span>}
                 <div
                   className={cx(
-                    'flex h-12 w-full overflow-hidden rounded-xl border-2 bg-white focus-within:border-orange-500 dark:bg-slate-900',
+                    'flex w-full overflow-hidden rounded-xl border-2 bg-white focus-within:border-orange-500 dark:bg-slate-900',
+                    hideLabel ? 'h-11' : 'h-12',
                     invalid ? 'border-red-500' : 'border-slate-300 dark:border-slate-600',
                   )}
                 >

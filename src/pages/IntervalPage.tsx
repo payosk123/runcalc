@@ -30,11 +30,14 @@ const DEFAULTS = {
 }
 
 export default function IntervalPage() {
-  const [s, set] = usePageParams('/interval', DEFAULTS)
+  const [raw, set] = usePageParams('/interval', DEFAULTS)
+  // 버튼에 없는 거리(예전 즐겨찾기·공유 링크의 600m 등)는 직접입력으로 보여준다
+  const s = raw.rm === 'custom' || INTERVAL_PRESETS_M.some((m) => String(m) === raw.rm) ? raw : { ...raw, rm: 'custom', rc: raw.rm }
   const { unit } = useSettings().settings
   const ul = unitLabel(unit)
   const repMeters = s.rm === 'custom' ? num(s.rc) : num(s.rm)
   const reps = num(s.n)
+  const repsOk = reps != null && reps >= 1 && Number.isInteger(reps)
   const lane = num(s.lane)
   const wuKm = num(s.wu) != null ? unitToKm(num(s.wu)!, unit) : 0
   const cdKm = num(s.cd) != null ? unitToKm(num(s.cd)!, unit) : 0
@@ -44,10 +47,11 @@ export default function IntervalPage() {
 
   const r = useMemo(
     () =>
-      repMeters && reps
+      repMeters
         ? calcInterval({
             repMeters,
-            reps,
+            // 횟수를 고치는 동안에도 1회 기준 결과가 사라져 화면이 밀리지 않게 한다
+            reps: repsOk ? reps : 1,
             paceSecPerKm: s.mode === 'pace' ? (num(s.p) ?? undefined) : undefined,
             repSec: s.mode === 'time' ? (num(s.rt) ?? undefined) : undefined,
             rest,
@@ -61,13 +65,11 @@ export default function IntervalPage() {
     [JSON.stringify(s), unit],
   )
 
-  const errors: string[] = []
-  if (s.rm === 'custom' && !(repMeters && repMeters > 0)) errors.push('인터벌 거리를 0보다 크게 입력하세요')
-  if (!(reps && reps >= 1 && Number.isInteger(reps))) errors.push('반복 횟수는 1 이상의 정수로 입력하세요')
+  const distanceOk = repMeters != null && repMeters > 0
   const warn = r ? checkPace(r.paceSecPerKm).warning : undefined
   const hasLane = lane != null && lane > 1
 
-  const copy = r
+  const copy = r && repsOk
     ? `${repMeters}m × ${reps}회 · 1회 ${formatLap(r.repSec)} (${formatPace(r.paceSecPerKm, unit)}) · 휴식 ${formatLap(r.restSecEach)} · 400m ${formatLap(r.pass400)} · 총 ${formatTime(r.totalSec)} / ${formatDistance(kmToUnit(r.totalMeters / 1000, unit), 2)}${ul}`
     : null
 
@@ -91,48 +93,98 @@ export default function IntervalPage() {
               placeholder="미터 (예: 300)"
               value={s.rc}
               invalid={s.rc !== '' && !(num(s.rc)! > 0)}
-              onChange={(e) => set({ rc: e.target.value.replace(/[^0-9.]/g, '') })}
+              onChange={(e) => set({ rm: 'custom', rc: e.target.value.replace(/[^0-9.]/g, '') })}
             />
           )}
         </div>
 
         <div className="space-y-1.5">
-          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">기준</div>
+          {/* 휴대폰에서는 결과가 첫 화면에 들어오도록 제목을 숨기고 버튼을 한 줄로 둔다 */}
+          <div className="hidden text-sm font-semibold text-slate-700 sm:block dark:text-slate-200">기준</div>
           <Segmented
             ariaLabel="기준 모드"
+            size="sm"
             value={s.mode}
             onChange={(v) => {
               if (r && v !== s.mode) set({ mode: v, p: str(r.paceSecPerKm), rt: str(r.repSec, 1) })
               else set({ mode: v })
             }}
             options={[
-              { value: 'pace', label: '목표 페이스 입력' },
-              { value: 'time', label: '1회 목표 시간 입력' },
+              { value: 'pace', label: '목표 페이스' },
+              { value: 'time', label: '1회 목표 시간' },
             ]}
           />
         </div>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-          <div className="min-w-0 flex-1 basis-60">
+        <div className="relative sm:flex sm:items-end sm:gap-x-4">
+          <div className="min-w-0 sm:flex-1">
             {s.mode === 'pace' ? (
               <PaceInput label="목표 페이스" value={num(s.p)} onChange={(v) => set({ p: str(v) })} />
             ) : (
               <TimeInput short label="1회 목표 시간" value={num(s.rt)} onChange={(v) => set({ rt: str(v, 1) })} />
             )}
           </div>
-          <Button variant="primary" className="shrink-0" onClick={() => navigate('/vdot')}>
-            🎯 인터벌 페이스 추천받기
+          <Button
+            variant="primary"
+            className="shrink-0 max-sm:absolute max-sm:-top-3 max-sm:right-0 max-sm:min-h-9! max-sm:px-3! max-sm:text-sm"
+            aria-label="인터벌 페이스 추천받기"
+            onClick={() => navigate('/vdot')}
+          >
+            🎯 <span className="max-sm:hidden">인터벌</span> 페이스 추천받기
           </Button>
         </div>
+      </Card>
 
+      {!distanceOk && <Notice kind="error">인터벌 거리를 0보다 크게 입력하세요</Notice>}
+      {warn && <Notice kind="warning">{warn}</Notice>}
+
+      {r && (
+        <ResultCard title={repsOk ? `${repMeters}m × ${reps}회` : `${repMeters}m`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <BigStat
+              compact
+              label="1회 목표 시간"
+              value={formatLap(r.repSec)}
+              sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor)}` : undefined}
+            />
+            <BigStat compact label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
+            <BigStat
+              compact
+              label="휴식"
+              value={reps !== 1 && r.restSecEach > 0 ? formatLap(r.restSecEach) : '없음'}
+              sub={s.rest === 'jog' && r.restMetersEach > 0 ? `${formatDistance(r.restMetersEach, 0)}m 조깅` : undefined}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
+            {[
+              ['100m', r.pass100],
+              ['200m', r.pass200],
+              ['400m (한 바퀴)', r.pass400],
+            ].map(([label, sec]) => (
+              <div key={label as string}>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
+                <div className="text-2xl font-black tabular-nums">{formatLap(sec as number)}</div>
+                {hasLane && (
+                  <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                    {lane}레인 {formatLap((sec as number) * r.laneFactor)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </ResultCard>
+      )}
+
+      <Card className="space-y-4">
         <Field label="반복 횟수" htmlFor="reps">
           <TextInput
             id="reps"
             inputMode="numeric"
             value={s.n}
-            invalid={!(reps && reps >= 1)}
+            invalid={!repsOk}
             onChange={(e) => set({ n: e.target.value.replace(/[^0-9]/g, '') })}
           />
         </Field>
+        {!repsOk && <Notice kind="error">반복 횟수는 1 이상의 정수로 입력하세요</Notice>}
 
         <div className="space-y-2">
           <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">휴식 (반복 사이)</div>
@@ -193,50 +245,8 @@ export default function IntervalPage() {
         </div>
       </Card>
 
-      {errors.map((e) => (
-        <Notice key={e} kind="error">
-          {e}
-        </Notice>
-      ))}
-      {warn && <Notice kind="warning">{warn}</Notice>}
-
-      {r && errors.length === 0 && (
+      {r && repsOk && (
         <>
-          <ResultCard title={`${repMeters}m × ${reps}회`} copy={copy} favoriteName={`인터벌 ${repMeters}m×${reps}`}>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <BigStat
-                compact
-                label="1회 목표 시간"
-                value={formatLap(r.repSec)}
-                sub={hasLane ? `${lane}레인: ${formatLap(r.repSec * r.laneFactor)}` : undefined}
-              />
-              <BigStat compact label="페이스" value={formatPace(r.paceSecPerKm, unit, false)} unit={unit === 'km' ? '/km' : '/mi'} />
-              <BigStat
-                compact
-                label="휴식"
-                value={(reps ?? 0) > 1 && r.restSecEach > 0 ? formatLap(r.restSecEach) : '없음'}
-                sub={s.rest === 'jog' && r.restMetersEach > 0 ? `${formatDistance(r.restMetersEach, 0)}m 조깅` : undefined}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
-              {[
-                ['100m', r.pass100],
-                ['200m', r.pass200],
-                ['400m (한 바퀴)', r.pass400],
-              ].map(([label, sec]) => (
-                <div key={label as string}>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
-                  <div className="text-2xl font-black tabular-nums">{formatLap(sec as number)}</div>
-                  {hasLane && (
-                    <div className="text-xs tabular-nums text-slate-600 dark:text-slate-300">
-                      {lane}레인 {formatLap((sec as number) * r.laneFactor)}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </ResultCard>
-
           {r.laps.length > 0 && (
             <Card className="space-y-2">
               <h2 className="text-lg font-bold">바퀴별 누적 통과 시간</h2>

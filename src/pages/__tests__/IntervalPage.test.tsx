@@ -32,7 +32,7 @@ describe('인터벌 페이지', () => {
       screen.getByRole('group', { name: '인터벌 거리' }),
       screen.getByRole('group', { name: '기준 모드' }),
       screen.getByLabelText('목표 페이스 분'),
-      ...['반복(회)', '휴식 방식', '휴식(초)', '레인'].map((l) => screen.getByLabelText(l)),
+      ...['반복(회)', '휴식 방식', '조깅(m)', '조깅 페이스 분', '레인'].map((l) => screen.getByLabelText(l)),
       screen.getByText('워밍업 · 쿨다운 (선택)'),
     ]
     for (const el of inputs) expect(el.compareDocumentPosition(result) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -40,9 +40,10 @@ describe('인터벌 페이지', () => {
 
   it('휴식 방식과 레인을 목록에서 바꾼다', () => {
     open()
-    fireEvent.change(screen.getByLabelText('휴식 방식'), { target: { value: 'jog' } })
-    expect(screen.getByLabelText('조깅(m)')).toBeTruthy()
-    expect(screen.getByLabelText('조깅 페이스 분')).toBeTruthy()
+    expect((screen.getByLabelText('휴식 방식') as HTMLSelectElement).value).toBe('jog')
+    fireEvent.change(screen.getByLabelText('휴식 방식'), { target: { value: 'time' } })
+    expect(screen.getByLabelText('휴식(초)')).toBeTruthy()
+    expect(screen.queryByLabelText('조깅 페이스 분')).toBeNull()
     fireEvent.change(screen.getByLabelText('레인'), { target: { value: '3' } })
     expect(screen.getByText(/^3레인: /)).toBeTruthy()
   })

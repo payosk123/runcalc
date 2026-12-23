@@ -38,3 +38,12 @@ describe('추천 인터벌 → 인터벌 계산기', () => {
       })
     })
 })
+
+describe('훈련 존 안내', () => {
+  it('기록이 없어도 안내 문구와 추천 기준 기록 표가 보인다', () => {
+    act(() => navigate('/vdot', {}))
+    render(<VdotPage />, { wrapper: SettingsProvider })
+    expect(screen.getByText(/최근 3~6개월 중 가장 좋은 기록 권장/)).toBeTruthy()
+    expect(screen.getByRole('table', { name: '훈련 목적별 추천 기준 기록' }).textContent).toContain('역치(T)10K·하프')
+  })
+})

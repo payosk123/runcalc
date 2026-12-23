@@ -14,6 +14,14 @@ import { useSettings } from '../state/settings'
 import { num, str } from './helpers'
 import { BUILDUP_DEFAULTS, parseBuildup } from './buildupParams'
 
+/** 고른 방식 바로 아래에 보여주는 한 줄 설명 */
+const METHOD_DESC: Record<string, string> = {
+  step: '구간마다 정한 초만큼 일정하게 빨라져요.',
+  linear: '시작과 마무리 페이스를 정하면 그 사이를 고르게 빨라져요.',
+  negative: '전반과 후반으로 나눠, 후반을 전반보다 빠르게 달려요.',
+  positive: '후반이 전반보다 느려져요. 권장 전략은 아니고, 후반 저하를 예상한 계획용이에요.',
+}
+
 export default function BuildupPage() {
   const [s, set] = usePageParams('/buildup', BUILDUP_DEFAULTS)
   const { unit } = useSettings().settings
@@ -27,6 +35,8 @@ export default function BuildupPage() {
   if (s.sb === 'count' && !((num(s.sc) ?? 0) >= 1)) errs.push('구간 수는 1 이상이어야 합니다')
   if (s.sb === 'length' && !((num(s.sl) ?? 0) > 0)) errs.push('구간 길이는 0보다 커야 합니다')
   if (s.meth === 'linear' && (!num(s.sp) || !num(s.ep))) errs.push('시작·마무리 페이스를 입력하세요')
+  if ((s.meth === 'negative' && (num(s.np) ?? 0) >= 100) || (s.meth === 'positive' && (num(s.pp) ?? 0) >= 100))
+    errs.push('전반·후반 페이스 차이는 100%보다 작아야 합니다')
 
   const chartData = useMemo(() => {
     if (!r || !r.segments.length) return null
@@ -97,8 +107,12 @@ export default function BuildupPage() {
             { value: 'step', label: '단계형' },
             { value: 'linear', label: '선형형' },
             { value: 'negative', label: '네거티브' },
+            { value: 'positive', label: '포지티브' },
           ]}
         />
+        <p aria-live="polite" className="text-xs text-slate-600 dark:text-slate-300">
+          {METHOD_DESC[s.meth] ?? METHOD_DESC.step}
+        </p>
         <div className={cx('grid gap-2', s.meth === 'linear' ? 'grid-cols-2' : 'grid-cols-3')}>
           <Field label="구간 기준" htmlFor="sb">
             <Select
@@ -128,6 +142,11 @@ export default function BuildupPage() {
           {s.meth === 'negative' && (
             <Field label="후반 단축(%)" htmlFor="np">
               <TextInput id="np" className="px-2.5!" inputMode="decimal" value={s.np} onChange={(e) => set({ np: e.target.value.replace(/[^0-9.]/g, '') })} />
+            </Field>
+          )}
+          {s.meth === 'positive' && (
+            <Field label="후반 저하(%)" htmlFor="pp">
+              <TextInput id="pp" className="px-2.5!" inputMode="decimal" value={s.pp} onChange={(e) => set({ pp: e.target.value.replace(/[^0-9.]/g, '') })} />
             </Field>
           )}
         </div>

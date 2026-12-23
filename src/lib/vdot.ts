@@ -111,15 +111,13 @@ export interface IntervalSuggestion {
 export const WALK_PACE = 480
 
 /**
- * 10km 기록대별 휴식 비율 (1회 시간 대비). 기록이 빠를수록 회복이 빨라 휴식을 짧게 잡는다.
- * 다른 거리 기록은 VDOT로 환산해 비교한다. short = 400m, long = 800·1000m
- * longJogs = 800·1000m의 휴식 거리(m). 40분 이내는 휴식이 짧아 400m 조깅이 질주만큼 빨라지므로 200m만 보여 준다.
+ * 10km 기록대별 휴식 비율 (1회 시간 대비). 다른 거리 기록은 VDOT로 환산해 비교한다.
+ * rest = 1회 거리(m)별 비율. longJogs = 800·1000m의 휴식 거리(m).
+ * 40분 이내는 휴식이 짧아 400m 조깅이 질주만큼 빨라지므로 200m만 보여 준다.
  */
 export const REST_TIERS = [
-  { max10kSec: 40 * 60, short: 0.7, long: 0.5, longJogs: [200] },
-  { max10kSec: 50 * 60, short: 0.8, long: 0.65, longJogs: [400, 200] },
-  { max10kSec: 60 * 60, short: 0.9, long: 0.75, longJogs: [400, 200] },
-  { max10kSec: Infinity, short: 1, long: 0.9, longJogs: [400, 200] },
+  { max10kSec: 40 * 60, rest: { 400: 0.7, 800: 0.5, 1000: 0.5 }, longJogs: [200] },
+  { max10kSec: Infinity, rest: { 400: 0.8, 800: 0.75, 1000: 0.65 }, longJogs: [400, 200] },
 ]
 
 export function restTier(vdot: number) {
@@ -135,9 +133,9 @@ export function intervalSuggestions(tp: TrainingPaces | null): IntervalSuggestio
   if (!tp) return []
   const tier = restTier(tp.vdot)
   const plan: { meters: number; reps: [number, number]; restRatio: number; jogMeters: number[] }[] = [
-    { meters: 400, reps: [10, 15], restRatio: tier.short, jogMeters: [200] },
-    { meters: 800, reps: [6, 10], restRatio: tier.long, jogMeters: tier.longJogs },
-    { meters: 1000, reps: [5, 7], restRatio: tier.long, jogMeters: tier.longJogs },
+    { meters: 400, reps: [10, 15], restRatio: tier.rest[400], jogMeters: [200] },
+    { meters: 800, reps: [6, 10], restRatio: tier.rest[800], jogMeters: tier.longJogs },
+    { meters: 1000, reps: [5, 7], restRatio: tier.rest[1000], jogMeters: tier.longJogs },
   ]
   const pace = tp.I
   return plan.map(({ meters, reps, restRatio, jogMeters }) => {

@@ -4,6 +4,7 @@ export type BuildupMethod =
   | { type: 'step'; stepSecPerKm: number }
   | { type: 'linear'; startPace: number; endPace: number }
   | { type: 'negative'; percent: number }
+  | { type: 'positive'; percent: number }
 
 export type Segmentation = { by: 'count'; count: number } | { by: 'length'; lengthKm: number }
 
@@ -83,7 +84,8 @@ export function calcBuildup(totalKm: number, targetSec: number, seg: Segmentatio
     const p1 = solveFirstPace(lengths, offsets, targetSec)
     paces = offsets.map((o) => p1 - o)
   } else {
-    const x = (method.percent || 0) / 100
+    // 포지티브는 부호만 반대인 네거티브: 후반이 percent%만큼 느려진다
+    const x = ((method.type === 'positive' ? -1 : 1) * (method.percent || 0)) / 100
     if (x <= -1 || x >= 1) return null
     // 전반 페이스 P1, 후반 페이스 P2 = P1 × (1 − x). 전반·후반 거리는 같으므로 target = D/2 × P1 × (2 − x)
     const half = totalKm / 2

@@ -17,6 +17,7 @@ export const BUILDUP_DEFAULTS = {
   sp: '330',
   ep: '270',
   np: '3',
+  pp: '3',
 }
 
 export type BuildupParams = typeof BUILDUP_DEFAULTS
@@ -31,8 +32,10 @@ export function parseBuildup(s: BuildupParams, unit: Unit) {
       ? { type: 'linear', startPace: num(s.sp) ?? 0, endPace: num(s.ep) ?? 0 }
       : s.meth === 'negative'
         ? { type: 'negative', percent: num(s.np) ?? 0 }
-        : // N초/표시단위 → 초/km
-          { type: 'step', stepSecPerKm: (num(s.ns) ?? 0) / (unit === 'mile' ? KM_PER_MILE : 1) }
+        : s.meth === 'positive'
+          ? { type: 'positive', percent: num(s.pp) ?? 0 }
+          : // N초/표시단위 → 초/km
+            { type: 'step', stepSecPerKm: (num(s.ns) ?? 0) / (unit === 'mile' ? KM_PER_MILE : 1) }
   const result = km && target ? calcBuildup(km, target, seg, method) : null
   return { km, target, seg, method, result }
 }

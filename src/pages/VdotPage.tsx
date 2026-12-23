@@ -1,7 +1,7 @@
 import { DistanceSelect } from '../components/DistanceSelect'
 import { BigStat, ResultCard } from '../components/ResultCard'
 import { TimeInput } from '../components/TimeInput'
-import { Button, Card, Notice, PageTitle } from '../components/ui'
+import { Button, Card, DataTable, Notice, PageTitle } from '../components/ui'
 import { decodeDistance, distanceToKm, encodeDistance } from '../lib/distance'
 import { formatLap, formatPace } from '../lib/format'
 import { calcVdot, intervalSuggestions, trainingPaces, WALK_PACE, ZONE_INFO, type ZoneKey } from '../lib/vdot'
@@ -11,6 +11,12 @@ import { useProfileDefaults } from '../state/profile'
 import { num, str } from './helpers'
 
 const DEFAULTS = { d: '10k', t: '' }
+/** 훈련 목적별로 넣기 좋은 대회 기록 (공식 규칙이 아닌 권장) */
+const RECORD_GUIDE = [
+  { goal: '인터벌(I)·반복(R)', record: '5K·10K' },
+  { goal: '역치(T)', record: '10K·하프' },
+  { goal: '마라톤 페이스(M)', record: '최근 하프·풀' },
+]
 const ZONES: ZoneKey[] = ['E', 'M', 'T', 'I', 'R']
 
 export default function VdotPage() {
@@ -37,7 +43,7 @@ export default function VdotPage() {
         <DistanceSelect label="대회 거리" value={dist} onChange={(v) => set({ d: encodeDistance(v) })} />
         <TimeInput label="대회 기록" value={t} onChange={(v) => set({ t: str(v, 1) })} />
       </Card>
-      {!t && <Notice kind="info">대회 기록을 입력하면 VDOT와 훈련 페이스가 나와요</Notice>}
+      {!t && <Notice kind="info">최근 대회 기록을 입력하면 VDOT와 훈련 페이스가 나와요 (최근 3~6개월 중 가장 좋은 기록 권장)</Notice>}
       {outOfRange && <Notice kind="warning">VDOT가 계산 범위(15~90)를 벗어났어요. 기록을 확인해 주세요.</Notice>}
       {tp && (
         <ResultCard title="VDOT · 훈련 페이스" copy={copy} favoriteName={`VDOT ${vdot.toFixed(1)}`}>
@@ -120,6 +126,18 @@ export default function VdotPage() {
           </p>
         </Card>
       )}
+      <Card className="space-y-2">
+        <h2 className="text-lg font-bold">어떤 기록을 넣으면 좋을까요?</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300">훈련 목적과 비슷한 거리의 최근 기록을 권장해요.</p>
+        <DataTable
+          caption="훈련 목적별 추천 기준 기록"
+          rows={RECORD_GUIDE}
+          columns={[
+            { key: 'g', header: '훈련 목적', render: (x) => x.goal },
+            { key: 'r', header: '추천 기준 기록', render: (x) => <b>{x.record}</b> },
+          ]}
+        />
+      </Card>
       <Notice kind="info">잭 다니엘스 공식 기반 추정치예요. VDOT 40·50·60에서 공개된 표와 ±3초/km 이내로 맞췄어요.</Notice>
     </div>
   )

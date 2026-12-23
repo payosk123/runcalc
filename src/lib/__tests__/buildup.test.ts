@@ -60,6 +60,11 @@ describe('빌드업 세부 규칙', () => {
     const r = calcBuildup(10, 3000, { by: 'count', count: 2 }, { type: 'negative', percent: 4 })!
     expect(r.segments[1].pace / r.segments[0].pace).toBeCloseTo(0.96, 12)
   })
+  it('포지티브 스플릿: 후반이 X% 느리고 목표 시간은 그대로', () => {
+    const r = calcBuildup(10, 3000, { by: 'count', count: 2 }, { type: 'positive', percent: 4 })!
+    expect(r.segments[1].pace / r.segments[0].pace).toBeCloseTo(1.04, 12)
+    expect(r.totalSec).toBeCloseTo(3000, 6)
+  })
   it('홀수 구간에서 중간 구간은 혼합 페이스', () => {
     const r = calcBuildup(9, 2700, { by: 'count', count: 3 }, { type: 'negative', percent: 10 })!
     expect(r.segments[1].pace).toBeLessThan(r.segments[0].pace)

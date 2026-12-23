@@ -7,6 +7,7 @@ export function TimeInput({
   onChange,
   hint,
   short = false,
+  hideLabel,
 }: {
   label: string
   value: number | null
@@ -14,10 +15,12 @@ export function TimeInput({
   hint?: string
   /** true면 분·초만 (인터벌 1회 시간 등) */
   short?: boolean
+  hideLabel?: boolean
 }) {
   return (
     <DurationInput
       label={label}
+      hideLabel={hideLabel}
       value={value}
       onChange={onChange}
       segments={short ? ['m', 's'] : ['h', 'm', 's']}

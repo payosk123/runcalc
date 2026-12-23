@@ -25,17 +25,26 @@ describe('인터벌 페이지', () => {
     expect(labels).toEqual(['400m', '800m', '1000m', '2000m', '직접입력'])
   })
 
-  it('인터벌 거리 → 레인 → 결과 → 기준 → 반복 횟수 순서로 나온다', () => {
+  it('입력 항목이 모두 결과 카드보다 위에 있다', () => {
     open()
-    const order = [
+    const result = screen.getByRole('heading', { name: '400m × 10회' })
+    const inputs = [
       screen.getByRole('group', { name: '인터벌 거리' }),
-      screen.getByRole('group', { name: '레인 선택' }),
-      screen.getByRole('heading', { name: '400m × 10회' }),
       screen.getByRole('group', { name: '기준 모드' }),
-      screen.getByLabelText('반복 횟수'),
+      screen.getByLabelText('목표 페이스 분'),
+      ...['반복(회)', '휴식 방식', '휴식(초)', '레인'].map((l) => screen.getByLabelText(l)),
+      screen.getByText('워밍업 · 쿨다운 (선택)'),
     ]
-    for (let i = 1; i < order.length; i++)
-      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const el of inputs) expect(el.compareDocumentPosition(result) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('휴식 방식과 레인을 목록에서 바꾼다', () => {
+    open()
+    fireEvent.change(screen.getByLabelText('휴식 방식'), { target: { value: 'jog' } })
+    expect(screen.getByLabelText('조깅(m)')).toBeTruthy()
+    expect(screen.getByLabelText('조깅 페이스 분')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('레인'), { target: { value: '3' } })
+    expect(screen.getByText(/^3레인: /)).toBeTruthy()
   })
 
   it('페이스가 비어도 결과 카드 자리는 남는다', () => {
@@ -55,7 +64,7 @@ describe('인터벌 페이지', () => {
 
   it('반복 횟수를 지워도 1회 기준 결과는 남는다', () => {
     open()
-    fireEvent.change(screen.getByLabelText('반복 횟수'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('반복(회)'), { target: { value: '' } })
     expect(screen.getByRole('heading', { name: '400m' })).toBeTruthy()
     expect(screen.getByText('반복 횟수는 1 이상의 정수로 입력하세요')).toBeTruthy()
     expect(screen.queryByText('총 훈련')).toBeNull()

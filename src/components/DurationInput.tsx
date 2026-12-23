@@ -49,9 +49,11 @@ export interface DurationInputProps {
   suffix?: string
   placeholder?: string
   hint?: string
+  /** 바로 위 버튼이 제목 역할을 할 때 제목과 분·초 글자를 화면에서 숨긴다 (읽기 도구에는 남김) */
+  hideLabel?: boolean
 }
 
-export function DurationInput({ label, value, onChange, segments, firstMax = 59, suffix, hint }: DurationInputProps) {
+export function DurationInput({ label, value, onChange, segments, firstMax = 59, suffix, hint, hideLabel = false }: DurationInputProps) {
   const id = useId()
   const [texts, setTexts] = useState(() => toTexts(value, segments))
   const [invalid, setInvalid] = useState(false)
@@ -105,7 +107,7 @@ export function DurationInput({ label, value, onChange, segments, firstMax = 59,
 
   return (
     <div className="space-y-1.5">
-      <div id={`${id}-label`} className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+      <div id={`${id}-label`} className={hideLabel ? 'sr-only' : 'text-sm font-semibold text-slate-700 dark:text-slate-200'}>
         {label}
       </div>
       <div role="group" aria-labelledby={`${id}-label`} className={cx('flex w-full items-end gap-1', segments.length === 3 ? 'max-w-sm' : 'max-w-xs')}>
@@ -116,7 +118,7 @@ export function DurationInput({ label, value, onChange, segments, firstMax = 59,
             <div key={seg} className="flex min-w-0 flex-1 items-end gap-1">
               {i > 0 && <span className="pb-2.5 text-xl font-bold text-slate-400">:</span>}
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">{SEG_LABEL[seg]}</span>
+                {!hideLabel && <span className="text-[11px] text-slate-500 dark:text-slate-400">{SEG_LABEL[seg]}</span>}
                 <div
                   className={cx(
                     'flex h-12 w-full overflow-hidden rounded-xl border-2 bg-white focus-within:border-orange-500 dark:bg-slate-900',
